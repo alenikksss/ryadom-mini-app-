@@ -127,7 +127,10 @@ p{margin:0}
 .sg1{animation:sg1 9s linear infinite}.sg2{animation:sg2 9s linear infinite;opacity:0;color:var(--gold)}.sg3{animation:sg3 9s linear infinite;opacity:0;color:var(--water2)}
 
 /* splash */
-.sp-home{position:absolute;left:24px;right:24px;bottom:calc(36px + var(--safe-b));max-width:400px;margin:0 auto;min-height:52px;border:none;border-radius:26px;background:var(--light);color:var(--night);font-size:16px;font-weight:700;display:flex;align-items:center;justify-content:center;gap:10px;animation:splashIn 1s ease-out 1.4s both}
+.sp-home{position:absolute;left:20px;right:20px;bottom:calc(28px + var(--safe-b));max-width:420px;margin:0 auto;display:flex;align-items:center;gap:14px;padding:12px 14px 12px 12px;border:1px solid rgba(209,248,197,.16);border-radius:24px;background:rgba(26,25,31,.92);color:var(--light);text-align:left;animation:splashIn 1s ease-out 1.4s both}
+.sp-home .ic{width:44px;height:44px;border-radius:15px;background:var(--p-mint);display:flex;align-items:center;justify-content:center;flex-shrink:0}
+.sp-home .tx{display:flex;flex-direction:column;gap:2px;flex:1}.sp-home b{font-size:15px;font-weight:700}.sp-home small{font-size:12.5px;color:var(--muted)}
+.sp-home .pl{width:30px;height:30px;border-radius:15px;background:var(--surf2);display:flex;align-items:center;justify-content:center;flex-shrink:0;color:var(--p-mint);font-size:20px;line-height:1}
 .splash{position:fixed;inset:0;z-index:30;background:var(--night);display:flex;flex-direction:column;align-items:center;justify-content:center;border:none;color:var(--light);width:100%;padding:0}
 .splash .st{position:relative;width:240px;height:240px;display:flex;align-items:center;justify-content:center}
 .splash .sr{position:absolute;width:200px;height:200px;border-radius:100px;animation:splashRing 3s ease-out infinite}
@@ -136,7 +139,7 @@ p{margin:0}
 .sp-word{margin-top:10px;font-size:40px;font-weight:500;letter-spacing:.5px;animation:splashIn 1s ease-out .9s both}
 .sp-cap{position:absolute;left:0;right:0;bottom:calc(84px + var(--safe-b));text-align:center;font-size:17px;line-height:1.5;color:var(--soft);animation:splashIn 1s ease-out 1.8s both}
 .sp-bar{position:absolute;bottom:calc(52px + var(--safe-b));left:50%;margin-left:-50px;width:100px;height:3px;border-radius:2px;background:#26222E;overflow:hidden}
-.sp-bar i{display:block;height:3px;background:var(--gold);animation:splashBar 5s linear both}
+.sp-bar i{display:block;height:3px;background:var(--p-mint);animation:splashBar 5s linear both}
 
 @keyframes breathe{0%{transform:scale(.62);opacity:.35}50%{transform:scale(1);opacity:.95}100%{transform:scale(.62);opacity:.35}}
 @keyframes sighK{0%{transform:scale(.6);opacity:.4}22%{transform:scale(.88);opacity:.8}33%{transform:scale(1);opacity:1}100%{transform:scale(.6);opacity:.4}}
@@ -267,6 +270,14 @@ h2{font-size:19px;font-weight:700}
 .wcard{background:var(--surf)}
 .quick{border-color:var(--surf2)}
 .quick .pill{background:var(--p-mint);color:#0F2A22}
+/* ===== v12: согласие при первом входе ===== */
+.cs-rule{display:flex;gap:14px;align-items:flex-start;padding:16px;border-radius:22px;background:var(--surf)}
+.cs-rule b{display:block;font-size:15.5px;font-weight:700;margin-bottom:4px}
+.cs-rule p{margin:0;font-size:13.5px;line-height:1.45;color:var(--soft)}
+.cs-check{display:flex;gap:12px;align-items:flex-start;width:100%;padding:14px 4px;border:none;background:none;color:var(--light);text-align:left;font-size:14.5px;line-height:1.4}
+.cs-box{width:26px;height:26px;border-radius:9px;border:2px solid var(--line2);flex-shrink:0;display:flex;align-items:center;justify-content:center}
+.cs-check.on .cs-box{background:var(--p-mint);border-color:var(--p-mint)}
+.cs-sos{display:flex;align-items:center;justify-content:center;gap:8px;width:100%;padding:12px;border:none;background:none;color:var(--p-rose);font-size:14.5px;font-weight:600}
 @media (prefers-reduced-motion: reduce){*{animation:none!important}.calm-out,.sg2,.sg3{opacity:0!important}}
 </style>
 </head>
@@ -274,7 +285,7 @@ h2{font-size:19px;font-weight:700}
 <div id="app"></div>
 <script>
 'use strict';
-/* «Рядом» — Telegram Mini App v11 (палитра №1, карточки с иконками, анонимная аналитика) (без сервера; данные в Telegram CloudStorage) */
+/* «Рядом» — Telegram Mini App v12 (согласие с правилами при входе, палитра №1, анонимная аналитика) (без сервера; данные в Telegram CloudStorage) */
 
 const tg = window.Telegram && window.Telegram.WebApp;
 const inTG = !!(tg && tg.initData);
@@ -492,12 +503,13 @@ function loadWithRetry(tries) {
   return fetchAll().catch((err) => (tries > 1 ? wait(1200).then(() => loadWithRetry(tries - 1)) : Promise.reject(err)));
 }
 function load() {
-  return loadWithRetry(2).then((r) => { applyLoaded(r); if (S.prefs.onboarded) LS.set('seen', '1'); flushPending(); }, () => {
+  return loadWithRetry(2).then((r) => { applyLoaded(r); if (S.prefs.onboarded) LS.set('seen', '1'); if (+LS.get('agreed') >= RULES_VER && !agreed()) { S.prefs.agreed = RULES_VER; savePrefs(); } flushPending(); }, () => {
     // облако не ответило: показываем то, что есть, но ничего общего не перезаписываем
     S.loadFailed = true; S.prefsBase = JSON.parse(JSON.stringify(S.prefs));
     if (offline) { S.history = offline.h || []; S.feels = offline.f || []; S.entries = offline.e || []; Object.assign(S.prefs, offline.p || {}); }
     rebuildDays();
     if (LS.get('seen')) S.prefs.onboarded = true;
+    if (+LS.get('agreed') >= RULES_VER) S.prefs.agreed = RULES_VER;
     scheduleReload(10000);
   }).then(() => { S.loaded = true; leaveSplash(); });
 }
@@ -651,19 +663,19 @@ function back() {
   if (S.screen === 'prac' && S.pStep > 0) { S.pStep--; return render(); }
   if (S.screen === 'diary' && S.diaryMode === 'q' && S.qIdx > 0) { S.qIdx--; return render(); }
   const prev = S.stack.pop() || 'home';
-  S.screen = (prev === 'splash' || prev === 'onb') ? 'home' : prev; S.justSaved = false;
+  S.screen = !agreed() ? 'consent' : (prev === 'splash' || prev === 'onb' || prev === 'consent') ? 'home' : prev; S.justSaved = false;
   render(true);
 }
 /* ---------- анонимная продуктовая аналитика (Яндекс Метрика) ----------
    Отправляется только: факт входа/выхода и название экрана (home, practices, sos…).
    НЕ отправляется: записи, отметки настроения, близкие, имя, данные Telegram.
    Пользователь может выключить на экране «Я». Пока YM_ID = 0 — ничего не грузится. */
-const YM_ID = 114834686;          // ← сюда номер счётчика Яндекс Метрики (только цифры)
-const FEEDBACK_URL = 'https://forms.yandex.ru/u/6b103744974ab268fb3781a8';  // ← сюда ссылку на Яндекс Форму для интервью (ФИО + телефон + согласие)
+const YM_ID = 114834686;  // номер счётчика Яндекс Метрики
+const FEEDBACK_URL = '';  // ← ВПИШИ СЮДА ЗАНОВО ссылку на Яндекс Форму (ФИО + телефон + согласие), в кавычках
 const AN = { ready: false, last: '' };
 function statsOn() { return !!YM_ID && S.prefs.stats !== false; }
 function ymInit() {
-  if (AN.ready || !statsOn()) return; AN.ready = true;
+  if (AN.ready || !statsOn() || !agreed()) return; AN.ready = true;
   (function (m, e, t, r, i, k, a) { m[i] = m[i] || function () { (m[i].a = m[i].a || []).push(arguments); }; m[i].l = 1 * new Date(); k = e.createElement(t); a = e.getElementsByTagName(t)[0]; k.async = 1; k.src = r; a.parentNode.insertBefore(k, a); })(window, document, 'script', 'https://mc.yandex.ru/metrika/tag.js', 'ym');
   window.ym(YM_ID, 'init', { defer: true, clickmap: false, trackLinks: false, accurateTrackBounce: true, webvisor: false, trackHash: false, params: {} });
   goal('app_open'); hit(S.screen);
@@ -674,14 +686,38 @@ document.addEventListener('visibilitychange', () => { if (document.visibilitySta
 
 function leaveSplash() {
   if (S.screen !== 'splash' || !S.loaded || !S.splashDone) return;
-  S.screen = S.prefs.onboarded ? 'home' : 'onb'; S.onb = 0; render(true); ymInit();
+  S.screen = !agreed() ? 'consent' : S.prefs.onboarded ? 'home' : 'onb'; S.onb = 0; render(true); if (agreed()) ymInit();
 }
 if (tg) { try { tg.BackButton.onClick(back); } catch (e) {} }
+
+
+/* ---------- согласие с правилами (до него открыт только SOS) ---------- */
+const RULES_VER = 1;
+const agreed = () => (S.prefs.agreed || 0) >= RULES_VER;
+function vConsent() {
+  const on = S.csOk, st = S.prefs.stats !== false;
+  const B = (k, svg) => `<span class="badge sm" style="background:${BADGE[k][0]}">${svg(BADGE[k][1])}</span>`;
+  return `<div class="col g20">
+    <div class="col g10 px4" style="padding-top:8px"><span style="opacity:.9">${LOTUS(44)}</span><h1>Прежде чем начать</h1><p class="s15 muted lh">Пара честных договорённостей — чтобы тебе было спокойно здесь.</p></div>
+    <div class="col g10">
+      <div class="cs-rule">${B('rose', I.heart)}<span><b>Это поддержка, а не лечение</b><p>«Рядом» помогает между сессиями, но не заменяет психолога и не ставит диагнозов. Если есть угроза жизни — звони 112.</p></span></div>
+      <div class="cs-rule">${B('teal', I.lock)}<span><b>Твои записи — только у тебя</b><p>Дневник, настроение и близкие хранятся в твоём облаке Telegram. Мы их не видим и не можем прочитать.</p></span></div>
+      <div class="cs-rule">${B('olive', I.chart)}<span style="flex:1"><b>Анонимная статистика</b><p>Считаем только входы и какие экраны открываются — без текстов, имени и настроения. Можно выключить сейчас или потом в «Я».</p></span>
+        ${YM_ID ? `<button class="toggle ${st ? 'on' : ''}" data-act="stats" role="switch" aria-checked="${st}" aria-label="Анонимная статистика" style="margin-top:2px"></button>` : ''}</div>
+    </div>
+    <a class="s14 px4" href="rules.html" data-act="rules" style="color:var(--p-mint);font-weight:600;text-decoration:none">Полный текст правил →</a>
+    <div class="col g8">
+      <button class="cs-check ${on ? 'on' : ''}" data-act="csToggle" role="checkbox" aria-checked="${!!on}"><span class="cs-box">${on ? ic('<path d="M5 12l5 5 9-10"/>', '#155770', 18) : ''}</span><span>Я прочитал(а) правила и согласен(на) с ними</span></button>
+      <button class="btn ${on ? 'btn-gold' : 'btn-off'}" data-act="csAgree" ${on ? '' : 'aria-disabled="true"'}>Принять и начать</button>
+      <button class="cs-sos" data-act="nav" data-arg="sos">${I.phone('#D5B6B7')}Мне плохо прямо сейчас</button>
+    </div>
+  </div>`;
+}
 
 /* ---------- знакомство (первый вход) ---------- */
 function vOnb() {
   const step = S.onb;
-  const prog = `<div class="dots" style="margin-bottom:4px">${[0, 1, 2, 3].map((i) => `<i style="${i <= step ? 'background:#C9A876' : ''}"></i>`).join('')}</div>`;
+  const prog = `<div class="dots" style="margin-bottom:4px">${[0, 1, 2, 3].map((i) => `<i style="${i <= step ? 'background:#D1F8C5' : ''}"></i>`).join('')}</div>`;
   if (step === 0) {
     return `<div class="col g24">${prog}
       <div class="col g10"><h1>Привет, ${esc(S.name)}.<br>Как ты прямо сейчас?</h1><p class="s15 muted lh">Здесь можно честно. Любой ответ — нормальный.</p></div>
@@ -1205,27 +1241,29 @@ function vReminders() {
 }
 
 /* ---------- рендер ---------- */
-const VIEWS = { homeEdit: vHomeEdit, home: vHome, sos: vSos, checkin: vCheckin, progress: vProgress, diary: vDiary, summary: vSummary, practices: vPractices, breathe: vBreathe, sigh: vSigh, ground: vGround, prac: vPrac, write: vWrite, feel: vFeel, me: vMe, contacts: vContacts, reminders: vReminders, onb: vOnb };
+const VIEWS = { consent: vConsent, homeEdit: vHomeEdit, home: vHome, sos: vSos, checkin: vCheckin, progress: vProgress, diary: vDiary, summary: vSummary, practices: vPractices, breathe: vBreathe, sigh: vSigh, ground: vGround, prac: vPrac, write: vWrite, feel: vFeel, me: vMe, contacts: vContacts, reminders: vReminders, onb: vOnb };
 // «Добавить на экран телефона»: Telegram 8.0+, только внутри Telegram; если иконка уже есть — кнопку не показываем
 const canHomeScreen = () => tgAtLeast('8.0') && typeof tg.addToHomeScreen === 'function' && S.homeStatus !== 'added' && S.homeStatus !== 'unsupported';
 function vSplash() {
   const home = canHomeScreen();
   return `<div class="splash" data-act="skipSplash" aria-label="Заставка — нажми, чтобы продолжить">
-    <span class="st"><span class="sr" style="border:1px solid #7B8FA1"></span><span class="sr" style="border:1px solid #C9A876"></span><span class="sr" style="border:1px solid #D4A5A5"></span><span class="sp-logo">${LOTUS(104)}</span></span>
-    <span class="sp-word">Рядом</span><span class="sp-cap" ${home ? 'style="bottom:calc(112px + var(--safe-b))"' : ''}>Всё наладится.<br><span style="color:var(--gold)">Мы рядом</span></span>
-    ${home ? `<button class="sp-home" data-act="addHome">${ic('<rect x="6" y="2" width="12" height="20" rx="3"/><path d="M12 8v6M9 11h6"/>', '#0F0E12', 20)}Добавить на экран телефона</button>` : '<span class="sp-bar"><i></i></span>'}</div>`;
+    <span class="st"><span class="sr" style="border:1px solid #3B7E99"></span><span class="sr" style="border:1px solid #D1F8C5"></span><span class="sr" style="border:1px solid #D5B6B7"></span><span class="sp-logo">${LOTUS(104)}</span></span>
+    <span class="sp-word">Рядом</span><span class="sp-cap" ${home ? 'style="bottom:calc(120px + var(--safe-b))"' : ''}>Всё наладится.<br><span style="color:var(--p-mint)">Мы рядом</span></span>
+    ${home ? `<button class="sp-home" data-act="addHome"><span class="ic">${ic('<rect x="6" y="2" width="12" height="20" rx="3"/><path d="M10 18h4"/>', '#155770', 22)}</span><span class="tx"><b>Иконка на экране телефона</b><small>Открывать «Рядом» в одно касание</small></span><span class="pl">+</span></button>` : '<span class="sp-bar"><i></i></span>'}</div>`;
 }
 function render(top) {
   const app = document.getElementById('app');
   const ae = document.activeElement, keep = ae && ae.dataset && ae.dataset.model ? ae.dataset.model : null;
   if (S.screen === 'splash') { app.innerHTML = vSplash(); syncBack(); return; }
-  const sc = S.screen, isHome = sc === 'home', isOnb = sc === 'onb', active = ROOT[sc] || '';
+  if (!agreed() && S.screen !== 'consent' && S.screen !== 'sos') { S.screen = 'consent'; S.stack = []; }
+  const pre = !agreed();
+  const sc = S.screen, isHome = sc === 'home', isOnb = sc === 'onb' || sc === 'consent', active = ROOT[sc] || '';
   const header = isHome ? `<span></span><span></span>`
-    : isOnb ? (S.onb !== 0 && !nativeBack ? `<button class="back" data-act="back" aria-label="Назад">${I.chevL}Назад</button><span></span>` : `<span></span><span></span>`)
+    : isOnb ? (sc === 'onb' && S.onb !== 0 && !nativeBack ? `<button class="back" data-act="back" aria-label="Назад">${I.chevL}Назад</button><span></span>` : `<span></span><span></span>`)
     : nativeBack ? `<span class="hdr-title solo">${TITLES[sc] || ''}</span><span></span>`
     : `<button class="back" data-act="back" aria-label="Назад">${I.chevL}Назад</button><span class="hdr-title">${TITLES[sc] || ''}</span><span style="width:44px"></span>`;
   app.innerHTML = `<div class="hdr">${header}</div><main class="content ${isOnb ? 'bare' : ''}">${syncNote()}${(VIEWS[sc] || vHome)()}</main>
-    ${isOnb ? '' : `<nav class="tabs" aria-label="Разделы">
+    ${isOnb || pre ? '' : `<nav class="tabs" aria-label="Разделы">
       <button class="tab ${active === 'home' ? 'on' : ''}" data-act="tab" data-arg="home" ${active === 'home' ? 'aria-current="page"' : ''}><span class="ti">${I.home}</span>Главная</button>
       <button class="tab ${active === 'practices' ? 'on' : ''}" data-act="tab" data-arg="practices" ${active === 'practices' ? 'aria-current="page"' : ''}><span class="ti">${I.rings}</span>Практики</button>
       <button class="tab-sos ${active === 'sos' ? 'on' : ''}" data-act="nav" data-arg="sos" aria-label="SOS — мне плохо прямо сейчас"><span class="c">SOS</span>Помощь</button>
@@ -1245,7 +1283,7 @@ function syncNote() {
   if (sync.failing) return `<div class="syncnote" role="status"><span>Не всё успело сохраниться в Telegram. Изменения пока на этом устройстве — допишу их, как только появится связь.</span></div>`;
   return '';
 }
-function syncBack() { if (!tg) return; try { const show = S.screen !== 'home' && S.screen !== 'splash' && !(S.screen === 'onb' && S.onb === 0); if (show) tg.BackButton.show(); else tg.BackButton.hide(); } catch (e) {} }
+function syncBack() { if (!tg) return; try { const show = S.screen !== 'home' && S.screen !== 'splash' && S.screen !== 'consent' && !(S.screen === 'onb' && S.onb === 0); if (show) tg.BackButton.show(); else tg.BackButton.hide(); } catch (e) {} }
 function toast(m) { S.toast = m; render(); clearTimeout(toast.t); toast.t = setTimeout(() => { S.toast = ''; render(); }, 2600); }
 function copyText(text, msg) { const done = () => toast(msg); if (navigator.clipboard && navigator.clipboard.writeText) navigator.clipboard.writeText(text).then(done, () => fallbackCopy(text, done)); else fallbackCopy(text, done); }
 function fallbackCopy(text, cb) { const ta = document.createElement('textarea'); ta.value = text; ta.style.position = 'fixed'; ta.style.opacity = '0'; document.body.appendChild(ta); ta.select(); try { document.execCommand('copy'); } catch (e) {} document.body.removeChild(ta); cb(); }
@@ -1257,6 +1295,13 @@ const ACT = {
   tab: (a) => tab(a), back: () => back(),
   home: () => { S.screen = 'home'; S.stack = []; render(true); },
   retryLoad: () => retryLoad(true),
+  csToggle: () => { S.csOk = !S.csOk; haptic('select'); render(); },
+  csAgree: () => {
+    if (!S.csOk) { toast('Отметь галочку, если согласен(на)'); return; }
+    S.prefs.agreed = RULES_VER; S.prefs.agreedAt = new Date().toISOString().slice(0, 10); LS.set('agreed', String(RULES_VER)); savePrefs(); haptic('ok');
+    S.screen = S.prefs.onboarded ? 'home' : 'onb'; S.onb = 0; S.stack = []; render(true); ymInit();
+  },
+  rules: () => { const u = new URL('rules.html', location.href).href; if (inTG) { try { tg.openLink(u); return; } catch (e) {} } window.open(u, '_blank'); },
   skipSplash: () => { S.splashDone = true; leaveSplash(); },
   onbMood: (i) => { S.onbMood = +i; haptic('select'); S.history.unshift({ t: Date.now(), q: +i, i: 3, w: null }); saveHistory(); S.onb = (+i === 0 || +i === 1) ? 'relief' : 1; S.onbFrom = S.onb === 'relief' ? 'relief' : ''; S.lastPractice = S.onb === 'relief' ? 'sigh' : ''; render(true); },
   onbNext: () => { S.onb = S.onb === 'relief' ? 1 : S.onb + 1; haptic('select'); render(true); },
@@ -1308,7 +1353,7 @@ const ACT = {
   },
   wipe: () => S.loadFailed ? toast('Сначала дождёмся, пока подтянутся прошлые записи, — иначе удалится не всё') : confirmBox('Удалить все записи, отметки и близких? Это нельзя отменить.', () => {
     S.entries.forEach((e) => entryKeys(e).forEach((k) => store.remove(k))); LS.del('offline'); LS.del('seen'); ['hist', 'feels', 'eidx', 'prefs', 'days'].forEach((k) => store.remove(k)); S.days = {}; S.wk = 0;
-    S.entries = []; S.history = []; S.feels = []; S.prefs = { onboarded: false, remindTimes: ['21:00'], contacts: [], msg: DEFAULT_MSG, plan: '', home: HOME_DEFAULT.slice(), favs: [] };
+    S.entries = []; S.history = []; S.feels = []; S.prefs = { onboarded: false, agreed: RULES_VER, remindTimes: ['21:00'], contacts: [], msg: DEFAULT_MSG, plan: '', home: HOME_DEFAULT.slice(), favs: [] }; savePrefs();
     S.screen = 'onb'; S.onb = 0; S.stack = []; render(true);
   })
 };
