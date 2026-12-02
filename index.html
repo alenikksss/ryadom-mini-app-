@@ -127,6 +127,7 @@ p{margin:0}
 .sg1{animation:sg1 9s linear infinite}.sg2{animation:sg2 9s linear infinite;opacity:0;color:var(--gold)}.sg3{animation:sg3 9s linear infinite;opacity:0;color:var(--water2)}
 
 /* splash */
+.sp-home{position:absolute;left:24px;right:24px;bottom:calc(36px + var(--safe-b));max-width:400px;margin:0 auto;min-height:52px;border:none;border-radius:26px;background:var(--light);color:var(--night);font-size:16px;font-weight:700;display:flex;align-items:center;justify-content:center;gap:10px;animation:splashIn 1s ease-out 1.4s both}
 .splash{position:fixed;inset:0;z-index:30;background:var(--night);display:flex;flex-direction:column;align-items:center;justify-content:center;border:none;color:var(--light);width:100%;padding:0}
 .splash .st{position:relative;width:240px;height:240px;display:flex;align-items:center;justify-content:center}
 .splash .sr{position:absolute;width:200px;height:200px;border-radius:100px;animation:splashRing 3s ease-out infinite}
@@ -250,7 +251,7 @@ h2{font-size:19px;font-weight:700}
 <div id="app"></div>
 <script>
 'use strict';
-/* «Рядом» — Telegram Mini App v9 (главная из виджетов) (без сервера; данные в Telegram CloudStorage) */
+/* «Рядом» — Telegram Mini App v10 (виджеты + «на экран телефона» на заставке) (без сервера; данные в Telegram CloudStorage) */
 
 const tg = window.Telegram && window.Telegram.WebApp;
 const inTG = !!(tg && tg.initData);
@@ -678,7 +679,7 @@ function vOnb() {
   }
   // step 3 — оставь меня рядом
   const plans = ['листаю ленту', 'не могу уснуть', 'прокручиваю мысли', 'хочу кому-то написать'];
-  const canHome = tgAtLeast('8.0') && typeof tg.addToHomeScreen === 'function';
+  const canHome = canHomeScreen();
   return `<div class="col g20">${prog}
     <div class="col g10"><h1>Оставь меня рядом</h1><p class="s15 muted lh">В трудную минуту сложно вспомнить о приложении. Давай сделаем так, чтобы я был под рукой.</p></div>
     <div class="card col g12">
@@ -1152,10 +1153,14 @@ function vReminders() {
 
 /* ---------- рендер ---------- */
 const VIEWS = { homeEdit: vHomeEdit, home: vHome, sos: vSos, checkin: vCheckin, progress: vProgress, diary: vDiary, summary: vSummary, practices: vPractices, breathe: vBreathe, sigh: vSigh, ground: vGround, prac: vPrac, write: vWrite, feel: vFeel, me: vMe, contacts: vContacts, reminders: vReminders, onb: vOnb };
+// «Добавить на экран телефона»: Telegram 8.0+, только внутри Telegram; если иконка уже есть — кнопку не показываем
+const canHomeScreen = () => tgAtLeast('8.0') && typeof tg.addToHomeScreen === 'function' && S.homeStatus !== 'added' && S.homeStatus !== 'unsupported';
 function vSplash() {
-  return `<button class="splash" data-act="skipSplash" aria-label="Пропустить заставку">
+  const home = canHomeScreen();
+  return `<div class="splash" data-act="skipSplash" aria-label="Заставка — нажми, чтобы продолжить">
     <span class="st"><span class="sr" style="border:1px solid #7B8FA1"></span><span class="sr" style="border:1px solid #C9A876"></span><span class="sr" style="border:1px solid #D4A5A5"></span><span class="sp-logo">${LOTUS(104)}</span></span>
-    <span class="sp-word">Рядом</span><span class="sp-cap">Всё наладится.<br><span style="color:var(--gold)">Мы рядом</span></span><span class="sp-bar"><i></i></span></button>`;
+    <span class="sp-word">Рядом</span><span class="sp-cap" ${home ? 'style="bottom:calc(112px + var(--safe-b))"' : ''}>Всё наладится.<br><span style="color:var(--gold)">Мы рядом</span></span>
+    ${home ? `<button class="sp-home" data-act="addHome">${ic('<rect x="6" y="2" width="12" height="20" rx="3"/><path d="M12 8v6M9 11h6"/>', '#0F0E12', 20)}Добавить на экран телефона</button>` : '<span class="sp-bar"><i></i></span>'}</div>`;
 }
 function render(top) {
   const app = document.getElementById('app');
@@ -1204,7 +1209,7 @@ const ACT = {
   onbNext: () => { S.onb = S.onb === 'relief' ? 1 : S.onb + 1; haptic('select'); render(true); },
   onbDone: () => { S.prefs.onboarded = true; LS.set('seen', '1'); savePrefs(); S.screen = 'home'; S.stack = []; haptic('ok'); render(true); },
   plan: (p) => { S.prefs.plan = p; savePrefs(); haptic('select'); render(); },
-  addHome: () => { try { tg.addToHomeScreen(); } catch (e) { toast('Не получилось — можно закрепить чат с ботом'); } },
+  addHome: () => { haptic('medium'); if (S.screen === 'splash') { S.splashDone = true; leaveSplash(); } try { tg.addToHomeScreen(); } catch (e) { toast('Не получилось — можно закрепить чат с ботом'); } },
   addContact: () => {
     const name = S.cName.trim(), h = parseHandle(S.cHandle);
     if (!name) { S.cErr = 'Напиши имя'; return render(); }
@@ -1269,6 +1274,10 @@ document.addEventListener('input', (e) => {
 
 render(); load();
 setTimeout(() => { S.splashDone = true; leaveSplash(); }, 5000);
+if (tgAtLeast('8.0')) {
+  try { tg.checkHomeScreenStatus((st) => { S.homeStatus = st; if (S.screen === 'splash' || S.screen === 'onb') render(); }); } catch (e) {}
+  try { tg.onEvent('homeScreenAdded', () => { S.homeStatus = 'added'; toast('Готово — «Рядом» теперь на экране телефона'); }); } catch (e) {}
+}
 </script>
 </body>
 </html>
