@@ -278,6 +278,22 @@ h2{font-size:19px;font-weight:700}
 .cs-box{width:26px;height:26px;border-radius:9px;border:2px solid var(--line2);flex-shrink:0;display:flex;align-items:center;justify-content:center}
 .cs-check.on .cs-box{background:var(--p-mint);border-color:var(--p-mint)}
 .cs-sos{display:flex;align-items:center;justify-content:center;gap:8px;width:100%;padding:12px;border:none;background:none;color:var(--p-rose);font-size:14.5px;font-weight:600}
+/* ===== v13: контекст отметки, GAD-7, дыхание по вибрации, памятки ===== */
+.lvl{flex:1;display:flex;flex-direction:column;align-items:center;gap:8px;padding:16px 6px;border-radius:20px;border:1px solid var(--line2);background:var(--surf);color:var(--light);font-size:15px;font-weight:700}
+.lvl .dd{display:flex;gap:5px}.lvl .dd i{width:8px;height:8px;border-radius:4px;background:var(--line2)}
+.lvl .dd i.f{background:var(--p-rose)}
+.cgrid{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+.cpick{display:flex;align-items:center;min-height:48px;padding:10px 14px;border-radius:16px;border:1px solid var(--line2);background:var(--surf);color:var(--light);font-size:14px;font-weight:600;text-align:left;line-height:1.25}
+.cpick.on{background:var(--p-mint);border-color:var(--p-mint);color:#0F2A22}
+.sect{display:flex;flex-direction:column;gap:4px;padding:0 4px}
+.sect .up{color:var(--muted)}
+.meta{font-size:12px;color:var(--muted);font-weight:600}
+.gopt{display:flex;align-items:center;justify-content:space-between;min-height:56px;padding:0 18px;border-radius:18px;border:1px solid var(--line2);background:var(--surf);color:var(--light);font-size:15.5px;font-weight:600;text-align:left;width:100%}
+.gbig{font-size:64px;line-height:1;font-weight:700;color:var(--p-mint)}
+.bset{display:flex;align-items:center;gap:14px;padding:14px 16px;border-radius:20px;background:var(--surf)}
+.brtimer{font-size:40px;font-weight:600;letter-spacing:1px;font-variant-numeric:tabular-nums}
+.stage.idle .r{animation:softpulse 4s ease-in-out infinite}
+.lp{font-size:16px;line-height:1.55;color:var(--soft);margin:0 0 12px}.lp:last-child{margin:0}
 @media (prefers-reduced-motion: reduce){*{animation:none!important}.calm-out,.sg2,.sg3{opacity:0!important}}
 </style>
 </head>
@@ -285,7 +301,7 @@ h2{font-size:19px;font-weight:700}
 <div id="app"></div>
 <script>
 'use strict';
-/* «Рядом» — Telegram Mini App v12 (согласие с правилами при входе, палитра №1, анонимная аналитика) (без сервера; данные в Telegram CloudStorage) */
+/* «Рядом» — Telegram Mini App v13 (триггеры и тело в отметке, GAD-7, дыхание по вибрации, памятки) (без сервера; данные в Telegram CloudStorage) */
 
 const tg = window.Telegram && window.Telegram.WebApp;
 const inTG = !!(tg && tg.initData);
@@ -400,6 +416,7 @@ const S = {
   sosOpen: false,
   cName: '', cHandle: '', cErr: '',
   diaryMode: 'free', draft: '', qIdx: 0, qDraft: '', qAnswers: [], justSaved: false,
+  g: { i: -1, a: [] }, lid: 'body', br: { on: false, t0: 0, end: 0, timer: 0, last: '' },
   gStep: 0, feel: null, lastPractice: '', pFilter: 'all', pid: 'pmr', pStep: 0,
   wKind: 'worry', wDraft: '', wTime: '19:00', wDone: false, showAll: false, toast: '',
   loadFailed: false, retrying: false
@@ -577,13 +594,33 @@ const PRACTICES = [
   { id: 'ground', icon: '5', c: '#D4A5A5', title: 'Заземление 5-4-3-2-1', when: 'Накрывает, мысли несутся', dur: '2 мин', tags: ['anx', 'numb'], go: ['ground'] },
   { id: 'worry', icon: 'От', c: '#C9A876', title: 'Отложить тревогу', when: 'Одна мысль крутится весь день', dur: '2 мин', tags: ['anx'], go: ['write', 'worry'] },
   { id: 'self', icon: 'Са', c: '#E8DCC8', title: 'Пауза самосострадания', when: 'Ругаю себя, стыдно', dur: '3 мин', tags: ['low'], go: ['prac', 'self'] },
-  { id: 'calm', icon: 'Ды', c: '#7B8FA1', title: 'Спокойное дыхание', when: 'Просто выдохнуть', dur: '1 мин', tags: ['low', 'numb', 'ok'], go: ['breathe'] },
+  { id: 'calm', icon: 'Ды', c: '#7B8FA1', title: 'Спокойное дыхание', when: 'Просто выдохнуть, можно с закрытыми глазами', dur: '1–5 мин', tags: ['low', 'numb', 'ok'], go: ['breathe'] },
   { id: 'pmr', icon: 'Мы', c: '#7B8FA1', title: 'Расслабить мышцы', when: 'Тело зажато, не уснуть', dur: '5 мин', tags: ['numb', 'ok'], go: ['prac', 'pmr'] },
   { id: 'dump', icon: 'Сп', c: '#7B8FA1', title: 'Выгрузить мысли перед сном', when: 'Думаю о завтра и не сплю', dur: '5 мин', tags: ['anx', 'ok'], go: ['write', 'dump'] }
 ];
+
+/* ---------- v13: контекст отметки (что запустило / тело / что помогло) ---------- */
+const TRIG = [['p', 'Люди, разговор'], ['w', 'Учёба или работа'], ['f', 'Мысли о будущем'], ['h', 'Здоровье, тело'], ['s', 'Шум, толпа'], ['d', 'Соцсети, новости'], ['n', 'Без видимой причины']];
+const BODY = [['h', 'Сердцебиение'], ['t', 'Ком в горле'], ['b', 'Сбилось дыхание'], ['m', 'Зажаты плечи'], ['s', 'Тяжесть в животе'], ['r', 'Дрожь'], ['f', 'Замирание'], ['c', 'Слёзы']];
+const HELP = [['w', 'Прогулка'], ['s', 'Сон'], ['t', 'Разговор'], ['b', 'Дыхание'], ['q', 'Тишина'], ['m', 'Движение'], ['d', 'Запись в дневник'], ['n', 'Просто прошло']];
+const LBL = (list, code) => { const x = list.find((y) => y[0] === code); return x ? x[1] : ''; };
+const LEVELS = [[1, 'Лёгкая', 1], [3, 'Ощутимая', 2], [5, 'Сильная', 3]];
+/* ---------- v13: тест тревоги GAD-7 (скрининг, не диагноз) ---------- */
+const GAD = ['Нервозность, тревога или ощущение «на взводе»', 'Не получается остановить или контролировать беспокойство', 'Слишком сильное беспокойство о разных вещах', 'Трудно расслабиться', 'Такое беспокойство, что трудно усидеть на месте', 'Легко раздражаешься', 'Страх, будто может случиться что-то ужасное'];
+const GADA = ['Ни разу', 'Несколько дней', 'Больше половины дней', 'Почти каждый день'];
+const gadBand = (n) => n <= 4 ? ['минимальная', 'Тревога почти не мешала. Хорошо, что ты следишь за собой.'] : n <= 9 ? ['лёгкая', 'Тревога иногда мешает. Отметки и практики помогут увидеть, что её запускает.'] : n <= 14 ? ['умеренная', 'Тревога заметно влияет на жизнь. Стоит показать результат психологу и обсудить вместе.'] : ['выраженная', 'Тревоги сейчас много. Обязательно обсуди результат с психологом — ты не должен справляться один.'];
+const gadList = () => (Array.isArray(S.prefs.gad) ? S.prefs.gad : []);
+const gadDue = () => { const g = gadList()[0]; return !g || Date.now() - g[0] >= 14 * 86400000; };
+/* ---------- v13: памятки по минуте ---------- */
+const LEARN = [
+  { id: 'body', topic: 'Тело', badge: 'rose', title: 'Почему тревога — в теле', sub: 'Сердце, дыхание, мышцы', p: ['Тревога включает древнюю систему «бей или беги». Сердце бьётся чаще, дыхание становится поверхностным, мышцы напрягаются — тело готовится к опасности, даже если её нет.', 'Эти ощущения неприятные, но сами по себе не опасны. Это как сигнализация, которая срабатывает слишком чувствительно.', 'Длинный выдох — самый быстрый способ сказать телу «отбой»: он помогает включить систему успокоения.'], go: ['practice', 'sigh', 'Подышать минуту'] },
+  { id: 'wave', topic: 'Паника', badge: 'teal', title: 'Тревога как волна', sub: 'Она растёт, достигает пика и спадает', p: ['Тревога поднимается, достигает пика и спадает — даже если ничего не делать. Пик обычно длится минуты, а не часы.', 'Борьба с волной часто её усиливает. Попробуй наблюдать: «вот она растёт… вот пик… вот спадает».', 'Если накрывает очень сильно или долго не проходит — открой SOS, там есть люди, которые помогут.'], go: ['practice', 'ground', 'Заземлиться'] },
+  { id: 'avoid', topic: 'Мысли', badge: 'olive', title: 'Почему избегание кормит тревогу', sub: 'Сейчас легче — потом сильнее', p: ['Когда мы избегаем того, что пугает, становится легче — но ненадолго. Мозг запоминает: «опасность была настоящей, хорошо, что ушли».', 'В следующий раз тревога приходит сильнее, и избегать хочется ещё больше. Так круг замыкается.', 'Выход — маленькие шаги навстречу, в своём темпе. Какие именно — лучше решить вместе с психологом.'], go: null },
+  { id: 'session', topic: 'Терапия', badge: 'brown', title: 'Как взять больше от сессии', sub: 'Конкретика вместо «вроде нормально»', p: ['Между встречами многое забывается. Короткие отметки «что запустило и что помогло» дают психологу конкретику.', 'Перед сессией открой конспект недели и выбери одну тему, о которой важно поговорить.', 'Можно прямо сказать: «Мне трудно об этом говорить». Это тоже материал для работы.'], go: ['nav', 'summary', 'Открыть конспект'] }
+];
 const PNAMES = { sigh: 'Двойной вдох', breathe: 'Спокойное дыхание', ground: 'Заземление', pmr: 'Расслабление мышц', self: 'Пауза самосострадания' };
-const TITLES = { homeEdit: 'Главная', sos: '', checkin: 'Чек-ин', diary: '', summary: 'Конспект', practices: '', breathe: 'Дыхание', sigh: 'Дыхание', ground: 'Заземление', prac: 'Практика', write: 'Практика', feel: '', me: '', contacts: 'Близкие люди', progress: 'Моя динамика', reminders: 'Время для себя' };
-const ROOT = { homeEdit: 'home', home: 'home', practices: 'practices', breathe: 'practices', sigh: 'practices', ground: 'practices', prac: 'practices', write: 'practices', diary: 'diary', summary: 'diary', me: 'me', contacts: 'me', progress: 'me', reminders: 'me', checkin: 'home', sos: 'sos' };
+const TITLES = { gad: 'Тест тревоги', learn: 'Памятка', homeEdit: 'Главная', sos: '', checkin: 'Чек-ин', diary: '', summary: 'Конспект', practices: '', breathe: 'Дыхание', sigh: 'Дыхание', ground: 'Заземление', prac: 'Практика', write: 'Практика', feel: '', me: '', contacts: 'Близкие люди', progress: 'Моя динамика', reminders: 'Время для себя' };
+const ROOT = { gad: 'me', learn: 'practices', homeEdit: 'home', home: 'home', practices: 'practices', breathe: 'practices', sigh: 'practices', ground: 'practices', prac: 'practices', write: 'practices', diary: 'diary', summary: 'diary', me: 'me', contacts: 'me', progress: 'me', reminders: 'me', checkin: 'home', sos: 'sos' };
 
 /* ---------- утилиты ---------- */
 const esc = (s) => String(s == null ? '' : s).replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
@@ -651,6 +688,8 @@ function nav(screen, arg) {
   if (screen === 'write') { S.wKind = arg || 'worry'; S.wDraft = ''; S.wDone = false; }
   if (screen === 'checkin') S.ci = { q: arg == null ? null : +arg, i: null, w: null, done: false };
   if (screen === 'feel') S.feel = null;
+  if (screen === 'gad') S.g = { i: -1, a: [] };
+  if (screen === 'breathe') brStop();
   if (screen === 'contacts') { S.cName = ''; S.cHandle = ''; S.cErr = ''; }
   if (screen === 'diary' && arg === 'q') S.diaryMode = 'q';
   render(true);
@@ -658,7 +697,9 @@ function nav(screen, arg) {
 function tab(screen) { if (screen === 'me') S.wk = 0; S.stack = screen === 'home' ? [] : ['home']; S.screen = screen; S.justSaved = false; S.sosOpen = false; haptic('select'); render(true); }
 function back() {
   if (S.screen === 'onb') { if (S.onb !== 0) { S.onb = (S.onb === 'relief' || S.onb === 1) ? 0 : S.onb - 1; render(true); } return; }
+  if (S.screen === 'checkin' && S.ci.step === 'ctx') { S.ci.step = null; return render(); }
   if (S.screen === 'checkin' && S.ci.done === false && S.ci.i !== null) { S.ci.i = null; return render(); }
+  if (S.screen === 'gad' && S.g.i > 0 && S.g.i < 7) { S.g.i--; S.g.a.pop(); return render(); }
   if (S.screen === 'ground' && S.gStep > 0) { S.gStep--; return render(); }
   if (S.screen === 'prac' && S.pStep > 0) { S.pStep--; return render(); }
   if (S.screen === 'diary' && S.diaryMode === 'q' && S.qIdx > 0) { S.qIdx--; return render(); }
@@ -671,7 +712,7 @@ function back() {
    НЕ отправляется: записи, отметки настроения, близкие, имя, данные Telegram.
    Пользователь может выключить на экране «Я». Пока YM_ID = 0 — ничего не грузится. */
 const YM_ID = 114834686;  // номер счётчика Яндекс Метрики
-const FEEDBACK_URL = 'https://forms.yandex.ru/u/6b103744974ab268fb3781a8';  // ← ВПИШИ СЮДА ЗАНОВО ссылку на Яндекс Форму (ФИО + телефон + согласие), в кавычках
+const FEEDBACK_URL = '';  // ← ВПИШИ СЮДА ЗАНОВО ссылку на Яндекс Форму (ФИО + телефон + согласие), в кавычках
 const AN = { ready: false, last: '' };
 function statsOn() { return !!YM_ID && S.prefs.stats !== false; }
 function ymInit() {
@@ -960,6 +1001,17 @@ function vSos() {
   </div>`;
 }
 
+function ciCtx(c, m) {
+  const pick = (list, key) => `<div class="cgrid">${list.map(([k, l]) => `<button class="cpick ${(c[key] || '').indexOf(k) >= 0 ? 'on' : ''}" data-act="ciPick" data-arg="${key}:${k}" aria-pressed="${(c[key] || '').indexOf(k) >= 0}">${l}</button>`).join('')}</div>`;
+  const ok = c.q === 3, any = (c.tr || c.b || c.hp);
+  return `<div class="col g20">
+    <span class="row g8"><i style="width:12px;height:12px;border-radius:6px;background:${m.c}"></i><span class="s15 b7">${m.label}${c.w ? ' · ' + esc(c.w) : ''}</span></span>
+    ${ok ? `<div class="col g6"><h1>Что помогло сегодня?</h1><span class="s14 muted lh">Со временем станет видно, что работает именно для тебя</span></div>${pick(HELP, 'hp')}`
+      : `<div class="col g6"><h1>Что это запустило?</h1><span class="s14 muted lh">Необязательно. Можно выбрать несколько — это попадёт в конспект к сессии</span></div>${pick(TRIG, 'tr')}
+         <div class="col g10"><h2 class="px4">Где это в теле?</h2>${pick(BODY, 'b')}</div>`}
+    <div class="col g8"><button class="btn ${any ? 'btn-gold' : 'btn-off'}" data-act="ciSave">Сохранить</button><button class="btn btn-ghost" data-act="ciSave">Пропустить</button></div>
+  </div>`;
+}
 function vCheckin() {
   const c = S.ci;
   if (c.q === null) {
@@ -967,22 +1019,23 @@ function vCheckin() {
   }
   const m = MOODS[c.q];
   if (!c.done) {
+    if (c.step === 'ctx') return ciCtx(c, m);
     if (c.i === null) {
       return `<div class="col g20">
         <span class="row g8"><i style="width:12px;height:12px;border-radius:6px;background:${m.c}"></i><span class="s15 b7">${m.label}</span></span>
         <h1>Насколько сильно?</h1>
-        <div class="row g8">${[1, 2, 3, 4, 5].map((v) => `<button class="chip" data-act="ciI" data-arg="${v}" style="flex:1;height:56px;font-size:18px;font-weight:700">${v}</button>`).join('')}</div>
-        <div class="row between s12 muted"><span>чуть-чуть</span><span>очень</span></div>
+        <div class="row g8">${LEVELS.map(([v, l, n]) => `<button class="lvl" data-act="ciI" data-arg="${v}"><span class="dd">${[1, 2, 3].map((k) => `<i class="${k <= n ? 'f' : ''}"></i>`).join('')}</span>${l}</button>`).join('')}</div>
       </div>`;
     }
     return `<div class="col g20">
-      <span class="row g8"><i style="width:12px;height:12px;border-radius:6px;background:${m.c}"></i><span class="s15 b7">${m.label} · ${c.i} из 5</span></span>
+      <span class="row g8"><i style="width:12px;height:12px;border-radius:6px;background:${m.c}"></i><span class="s15 b7">${m.label} · ${(LEVELS.find((x) => x[0] === c.i) || LEVELS[1])[1].toLowerCase()}</span></span>
       <h1>Какое слово подходит больше?</h1>
       <div class="row g8" style="flex-wrap:wrap">${m.words.map((w) => `<button class="chip" data-act="ciW" data-arg="${w}">${w}</button>`).join('')}</div>
       <button class="btn btn-ghost" data-act="ciW" data-arg="">Пропустить</button>
     </div>`;
   }
   const high = (c.q === 0 || c.q === 1) && c.i >= 4;
+  if (!c.done) return '';
   const pick = PRACTICES.filter((p) => p.tags.indexOf(m.k) >= 0)[0];
   return `<div class="col g20">
     <h1>Спасибо, что отметил(а).</h1>
@@ -1076,7 +1129,7 @@ function vDiary() {
 function buildSummary() {
   const since = Date.now() - 7 * 86400000;
   const hs = S.history.filter((h) => h.t >= since), es = S.entries.filter((e) => e.t >= since), fs = S.feels.filter((f) => f.t >= since);
-  if (!hs.length && !es.length) return null;
+  if (!hs.length && !es.length && !gadList().length) return null;
   const out = {};
   if (hs.length) {
     const cnt = [0, 0, 0, 0]; hs.forEach((h) => cnt[h.q]++);
@@ -1088,16 +1141,25 @@ function buildSummary() {
     out.state = 'Отметок: ' + hs.length + ' (' + parts.join(', ') + ').' + (strong.length ? ' Сильно тяжело было ' + strong.length + ' ' + plural(strong.length, 'раз', 'раза', 'раз') + ', последний — ' + whenOf(strong[0].t).toLowerCase() + '.' : '') + (ev.length && hs.length > 1 ? ' Вечером и ночью — ' + ev.length + ' из ' + hs.length + '.' : '');
     if (topw.length) out.words = 'Чаще всего: ' + topw.join(', ') + '.';
   }
+  const tally = (key, list) => { const o = {}; hs.forEach((h) => String(h[key] || '').split('').forEach((k) => { const l = LBL(list, k); if (l) o[l] = (o[l] || 0) + 1; })); return Object.keys(o).sort((a, b) => o[b] - o[a]).slice(0, 4).map((l) => l.toLowerCase() + (o[l] > 1 ? ' (' + o[l] + ')' : '')); };
+  const tr = tally('tr', TRIG), bd = tally('b', BODY), hp = tally('hp', HELP);
+  if (tr.length) out.trig = tr.join(', ') + '.';
+  if (bd.length) out.body = bd.join(', ') + '.';
   const helped = {}; fs.filter((f) => f.v !== 'no').forEach((f) => { helped[f.p] = (helped[f.p] || 0) + 1; });
-  const hk = Object.keys(helped);
-  if (hk.length) out.helped = hk.map((k) => (PNAMES[k] || k) + ' (' + helped[k] + ')').join(', ') + '.';
+  const hk = Object.keys(helped).map((k) => (PNAMES[k] || k) + ' (' + helped[k] + ')').concat(hp);
+  if (hk.length) out.helped = hk.join(', ') + '.';
+  const g = gadList().filter((x) => x[0] >= Date.now() - 31 * 86400000);
+  if (g.length) out.gad = 'GAD-7: ' + g[0][1] + ' из 21 (' + gadBand(g[0][1])[0] + ')' + (g[1] ? ', до этого — ' + g[1][1] : '') + '.';
   if (es.length) out.notes = es.slice(0, 4).map((e) => '— ' + e.x.split('\n')[0].slice(0, 140));
   return out;
 }
 function summaryText(sm) {
   const p = ['Конспект «Рядом» за 7 дней'];
   if (sm.state) p.push('\nСостояние\n' + sm.state + (sm.words ? ' ' + sm.words : ''));
+  if (sm.trig) p.push('\nЧто запускало тревогу\n' + sm.trig);
+  if (sm.body) p.push('\nВ теле\n' + sm.body);
   if (sm.helped) p.push('\nЧто помогло\n' + sm.helped);
+  if (sm.gad) p.push('\nТест тревоги\n' + sm.gad);
   if (sm.notes) p.push('\nИз записей\n' + sm.notes.join('\n'));
   return p.join('\n');
 }
@@ -1108,7 +1170,10 @@ function vSummary() {
     <div class="col g6"><span class="up" style="color:var(--gold)">Последние 7 дней</span><h1>Твоя неделя коротко</h1></div>
     <div class="card col g10">
       ${sm.state ? `<span class="s15 b7">Состояние</span><span class="s14 lh soft">${esc(sm.state)} ${esc(sm.words || '')}</span>` : ''}
+      ${sm.trig ? `<span class="s15 b7" style="margin-top:6px">Что запускало тревогу</span><span class="s14 lh soft">${esc(sm.trig)}</span>` : ''}
+      ${sm.body ? `<span class="s15 b7" style="margin-top:6px">В теле</span><span class="s14 lh soft">${esc(sm.body)}</span>` : ''}
       ${sm.helped ? `<span class="s15 b7" style="margin-top:6px">Что помогло</span><span class="s14 lh soft">${esc(sm.helped)}</span>` : ''}
+      ${sm.gad ? `<span class="s15 b7" style="margin-top:6px">Тест тревоги</span><span class="s14 lh soft">${esc(sm.gad)}</span>` : ''}
       ${sm.notes ? `<span class="s15 b7" style="margin-top:6px">Из записей</span><span class="s14 lh soft" style="white-space:pre-line">${esc(sm.notes.join('\n'))}</span>` : ''}
     </div>
     <p class="s12 muted lh">Психолог ничего не увидит, пока ты сам не решишь поделиться.</p>
@@ -1124,17 +1189,54 @@ function vPractices() {
     <div class="col g6 px4"><h1>Практики</h1><span class="s14 muted">Выбери по тому, что сейчас чувствуешь</span></div>
     <div class="hscroll">${FL.map(([id, l]) => `<button class="chip ${S.pFilter === id ? 'on' : ''}" data-act="pFilter" data-arg="${id}">${l}</button>`).join('')}</div>
     <div class="bento">${list.map((p) => `<button class="pcard" data-act="practice" data-arg="${p.id}">${pracBadge(p.id)}<span class="tag">${p.dur}</span><span class="col g4"><b>${p.title}</b><span class="sub">${p.when}</span></span></button>`).join('')}</div>
+    <div class="col g10">
+      <div class="sect"><h2>Памятки</h2><span class="s13 muted">По минуте — чтобы понимать, что с тобой происходит</span></div>
+      ${LEARN.map((l) => `<button class="rowcard" data-act="learn" data-arg="${l.id}">${badge(l.badge, (c) => I.doc(c), true)}<span class="col g4" style="flex:1"><span class="meta"><span style="color:var(--p-mint)">${l.topic.toUpperCase()}</span> · 1 мин</span><span class="s15 b7">${l.title}</span><span class="s12 muted">${l.sub}</span></span>${I.chevR()}</button>`).join('')}
+    </div>
     <p class="s12 muted lh px4">Мягкие практики для самостоятельной поддержки. Если становится хуже — остановись, это нормально.</p>
   </div>`;
 }
-function vBreathe() {
-  return `<div class="col g20" style="align-items:center">
-    <h1 style="align-self:stretch">Дыши вместе с кольцами</h1>
-    <div class="stage calm"><div class="r r1"></div><div class="r r2"></div><div class="r r3"></div><span style="position:relative">${LOTUS(56)}</span></div>
-    <div class="says"><span class="calm-in">Вдох…</span><span class="calm-out">Выдох…</span></div>
-    <button class="btn btn-out" data-act="nav" data-arg="feel">Закончить</button>
+function vLearn() {
+  const l = LEARN.find((x) => x.id === S.lid) || LEARN[0];
+  return `<div class="col g20">
+    <div class="col g8"><span class="meta"><span style="color:var(--p-mint)">${l.topic.toUpperCase()}</span> · 1 мин</span><h1>${l.title}</h1></div>
+    <div class="card col g14">${l.p.map((t) => `<p class="lp">${t}</p>`).join('')}</div>
+    ${l.go ? `<button class="btn btn-gold" data-act="${l.go[0]}" data-arg="${l.go[1]}">${l.go[2]}</button>` : ''}
+    <p class="s12 muted lh px4">Памятки — для понимания себя, а не для самодиагностики.</p>
   </div>`;
 }
+function vBreathe() {
+  const b = S.br, min = S.prefs.brMin || 1, vib = S.prefs.brVib !== false;
+  if (!b.on) {
+    return `<div class="col g20" style="align-items:center">
+      <div class="col g6" style="align-self:stretch"><h1>Спокойное дыхание</h1><span class="s14 muted lh">Вдох и выдох по 4–5 секунд. Просто следуй за кольцами.</span></div>
+      <div class="stage idle"><div class="r r1"></div><div class="r r2"></div><div class="r r3"></div><span style="position:relative">${LOTUS(56)}</span></div>
+      <div class="row g8" style="align-self:stretch">${[1, 3, 5].map((n) => `<button class="chip ${min === n ? 'on' : ''}" data-act="brMin" data-arg="${n}" style="flex:1">${n} мин</button>`).join('')}</div>
+      ${inTG ? `<div class="bset" style="align-self:stretch">${badge('teal', (c) => ic('<rect x="7" y="3" width="10" height="18" rx="2"/><path d="M3 9v6M21 9v6"/>', c, 20), true)}<span class="col g2" style="flex:1"><span class="s15 b7">Вести ритм вибрацией</span><span class="s12 muted lh">Можно закрыть глаза: частые толчки — вдох, тишина — выдох</span></span><button class="toggle ${vib ? 'on' : ''}" data-act="brVib" role="switch" aria-checked="${vib}" aria-label="Вибрация"></button></div>` : ''}
+      <button class="btn btn-gold" data-act="brStart" style="align-self:stretch">Начать</button>
+    </div>`;
+  }
+  return `<div class="col g20" style="align-items:center">
+    <span class="brtimer" id="brTimer">${brLeft()}</span>
+    <div class="stage calm"><div class="r r1"></div><div class="r r2"></div><div class="r r3"></div><span style="position:relative">${LOTUS(56)}</span></div>
+    <div class="says"><span class="calm-in">Вдох…</span><span class="calm-out">Выдох…</span></div>
+    ${vib && inTG ? '<span class="s13 muted">Можно закрыть глаза — ритм ведёт вибрация</span>' : ''}
+    <button class="btn btn-out" data-act="brStop" style="align-self:stretch">Закончить</button>
+  </div>`;
+}
+function brLeft() { const ms = Math.max(0, S.br.end - Date.now()), sec = Math.ceil(ms / 1000); return Math.floor(sec / 60) + ':' + pad(sec % 60); }
+function brTick() {
+  const b = S.br; if (!b.on) return;
+  if (S.screen !== 'breathe') return brStop();
+  const now = Date.now(), el = document.getElementById('brTimer');
+  if (el) el.textContent = brLeft();
+  if (now >= b.end) { brStop(); haptic('ok'); S.screen = 'feel'; S.feel = null; render(true); return; }
+  if (S.prefs.brVib === false) return;
+  const ph = (now - b.t0) % 9000;            // цикл как у колец: 4,5 с вдох, 4,5 с выдох
+  if (ph < 4300) { const slot = 'i' + Math.floor((now - b.t0) / 9000) + '_' + Math.floor(ph / 450); if (slot !== b.last) { b.last = slot; haptic('light'); } }
+  else if (ph >= 4500 && ph < 4700) { const slot = 'x' + Math.floor((now - b.t0) / 9000); if (slot !== b.last) { b.last = slot; haptic('soft'); } }
+}
+function brStop() { const b = S.br; b.on = false; clearInterval(b.timer); b.timer = 0; }
 function vSigh() {
   return `<div class="col g20" style="align-items:center">
     <div class="col g6" style="align-self:stretch"><h1>Двойной вдох — длинный выдох</h1><span class="s14 lh muted">Повтори 5–10 раз. Закружилась голова — дыши как обычно.</span></div>
@@ -1205,6 +1307,7 @@ function vMe() {
       <button class="pcard" style="min-height:128px" data-act="nav" data-arg="contacts">${badge('rose', (c) => I.people(c))}<span class="col g4"><b>Близкие</b><span class="sub">${cs.length ? esc(cs.map((c) => c.name).join(', ')) : 'добавить'}</span></span></button>
       <button class="pcard" style="min-height:128px" data-act="nav" data-arg="reminders">${badge('teal', (c) => I.clock(c))}<span class="col g4"><b>Напоминания</b><span class="sub">${rt.length ? rt.join(', ') : 'не выбраны'}</span></span></button>
     </div>
+    ${(() => { const g = gadList()[0]; return `<button class="rowcard" data-act="nav" data-arg="gad">${badge('olive', (c) => I.chart(c), true)}<span class="col g4" style="flex:1"><span class="meta">7 вопросов · 1 мин</span><span class="s15 b7">Тест тревоги GAD-7</span><span class="s12 ${gadDue() && g ? '' : 'muted'}" ${gadDue() && g ? 'style="color:var(--p-mint)"' : ''}>${g ? (gadDue() ? 'Прошло 2 недели — можно пройти снова' : 'Последний: ' + g[1] + ' из 21, ' + gadBand(g[1])[0]) : 'Раз в две недели — чтобы видеть динамику'}</span></span>${I.chevR()}</button>`; })()}
     <div class="datarow">
       ${I.lock('#7B8FA1')}
       <span class="col g4" style="flex:1"><span class="s14 b7">Записи — в твоём облаке Telegram</span><span class="s12 muted">Дневник, отметки и близкие хранятся только там. Мы их не видим</span></span>
@@ -1217,6 +1320,39 @@ function vMe() {
     </div>` : ''}
     ${FEEDBACK_URL ? `<button class="rowcard" data-act="feedback">${badge('mint', (c) => I.heart(c), true)}<span class="col g4" style="flex:1"><span class="s15 b7">Помочь проекту</span><span class="s12 muted">оставить контакты для короткого интервью — по желанию</span></span>${I.chevR()}</button>` : ''}
     <p class="s12 muted lh px4">«Рядом» не заменяет психолога — он помогает между встречами. Если есть угроза жизни, звони 112.</p>
+  </div>`;
+}
+function vGad() {
+  const g = S.g, prev = gadList();
+  if (g.i < 0) {
+    return `<div class="col g20">
+      <div class="col g8"><span class="meta"><span style="color:var(--p-mint)">ТЕСТ ТРЕВОГИ</span> · 7 вопросов · 1 мин</span><h1>Как было последние 2 недели?</h1>
+      <p class="s15 muted lh">Это короткий опросник GAD-7, им пользуются психологи по всему миру. Он не ставит диагноз, но помогает увидеть динамику. Удобно проходить раз в две недели.</p></div>
+      ${prev.length ? `<div class="card col g6"><span class="s14 b7">Прошлые результаты</span>${prev.slice(0, 4).map((x) => `<div class="row between s14"><span class="muted">${pad(new Date(x[0]).getDate())}.${pad(new Date(x[0]).getMonth() + 1)}</span><span>${x[1]} из 21 · ${gadBand(x[1])[0]}</span></div>`).join('')}</div>` : ''}
+      <button class="btn btn-gold" data-act="gadGo">Начать</button>
+      <p class="s12 muted lh px4">Ответы и результат хранятся только в твоём облаке Telegram.</p>
+    </div>`;
+  }
+  if (g.i < 7) {
+    return `<div class="col g20">
+      <div class="col g10"><span class="up" style="color:var(--p-mint)">Вопрос ${g.i + 1} из 7</span>${dots(7, g.i, '#D1F8C5')}</div>
+      <div class="col g6"><span class="s14 muted">Как часто за последние 2 недели тебя беспокоило:</span><h1 style="font-size:26px">${GAD[g.i]}</h1></div>
+      <div class="col g8">${GADA.map((a, v) => `<button class="gopt" data-act="gadA" data-arg="${v}">${a}<span class="meta">${v}</span></button>`).join('')}</div>
+    </div>`;
+  }
+  const n = g.a.reduce((x, y) => x + y, 0), band = gadBand(n), before = prev[1];
+  return `<div class="col g20">
+    <div class="card col g10" style="align-items:flex-start">
+      <span class="meta">ТВОЙ РЕЗУЛЬТАТ</span>
+      <span class="row g10" style="align-items:baseline"><span class="gbig">${n}</span><span class="s15 muted">из 21</span></span>
+      <span class="s17 b7">Тревога: ${band[0]}</span>
+      ${before ? `<span class="s14 muted">В прошлый раз — ${before[1]}${before[1] > n ? '. Стало легче.' : before[1] < n ? '.' : ', так же.'}</span>` : ''}
+    </div>
+    <p class="s15 lh soft">${band[1]}</p>
+    <p class="s12 muted lh">Это не диагноз, а ориентир для разговора с психологом. Результат попадёт в конспект к сессии.</p>
+    ${n >= 15 ? '<button class="btn btn-out" data-act="nav" data-arg="sos">Если тяжело прямо сейчас — SOS</button>' : ''}
+    <button class="btn btn-gold" data-act="nav" data-arg="summary">Открыть конспект</button>
+    <button class="btn btn-ghost" data-act="tab" data-arg="me">Готово</button>
   </div>`;
 }
 function vContacts() {
@@ -1241,7 +1377,7 @@ function vReminders() {
 }
 
 /* ---------- рендер ---------- */
-const VIEWS = { consent: vConsent, homeEdit: vHomeEdit, home: vHome, sos: vSos, checkin: vCheckin, progress: vProgress, diary: vDiary, summary: vSummary, practices: vPractices, breathe: vBreathe, sigh: vSigh, ground: vGround, prac: vPrac, write: vWrite, feel: vFeel, me: vMe, contacts: vContacts, reminders: vReminders, onb: vOnb };
+const VIEWS = { gad: vGad, learn: vLearn, consent: vConsent, homeEdit: vHomeEdit, home: vHome, sos: vSos, checkin: vCheckin, progress: vProgress, diary: vDiary, summary: vSummary, practices: vPractices, breathe: vBreathe, sigh: vSigh, ground: vGround, prac: vPrac, write: vWrite, feel: vFeel, me: vMe, contacts: vContacts, reminders: vReminders, onb: vOnb };
 // «Добавить на экран телефона»: Telegram 8.0+, только внутри Telegram; если иконка уже есть — кнопку не показываем
 const canHomeScreen = () => tgAtLeast('8.0') && typeof tg.addToHomeScreen === 'function' && S.homeStatus !== 'added' && S.homeStatus !== 'unsupported';
 function vSplash() {
@@ -1255,6 +1391,7 @@ function render(top) {
   const app = document.getElementById('app');
   const ae = document.activeElement, keep = ae && ae.dataset && ae.dataset.model ? ae.dataset.model : null;
   if (S.screen === 'splash') { app.innerHTML = vSplash(); syncBack(); return; }
+  if (S.br.on && S.screen !== 'breathe') brStop();
   if (!agreed() && S.screen !== 'consent' && S.screen !== 'sos') { S.screen = 'consent'; S.stack = []; }
   const pre = !agreed();
   const sc = S.screen, isHome = sc === 'home', isOnb = sc === 'onb' || sc === 'consent', active = ROOT[sc] || '';
@@ -1302,6 +1439,13 @@ const ACT = {
     S.screen = S.prefs.onboarded ? 'home' : 'onb'; S.onb = 0; S.stack = []; render(true); ymInit();
   },
   rules: () => { const u = new URL('rules.html', location.href).href; if (inTG) { try { tg.openLink(u); return; } catch (e) {} } window.open(u, '_blank'); },
+  learn: (id) => { S.lid = id; nav('learn'); },
+  gadGo: () => { S.g = { i: 0, a: [] }; haptic('select'); render(true); },
+  gadA: (v) => { const g = S.g; g.a.push(+v); g.i++; haptic('select'); if (g.i >= 7) { const n = g.a.reduce((x, y) => x + y, 0); S.prefs.gad = [[Date.now(), n]].concat(gadList()).slice(0, 8); savePrefs(); haptic('ok'); } render(true); },
+  brMin: (n) => { S.prefs.brMin = +n; savePrefs(); haptic('select'); render(); },
+  brVib: () => { S.prefs.brVib = S.prefs.brVib === false; savePrefs(); haptic('select'); render(); },
+  brStart: () => { const b = S.br; b.on = true; b.t0 = Date.now(); b.end = b.t0 + (S.prefs.brMin || 1) * 60000; b.last = ''; clearInterval(b.timer); b.timer = setInterval(brTick, 100); S.lastPractice = 'breathe'; haptic('medium'); render(); },
+  brStop: () => { brStop(); S.screen = 'feel'; S.feel = null; render(true); },
   skipSplash: () => { S.splashDone = true; leaveSplash(); },
   onbMood: (i) => { S.onbMood = +i; haptic('select'); S.history.unshift({ t: Date.now(), q: +i, i: 3, w: null }); saveHistory(); S.onb = (+i === 0 || +i === 1) ? 'relief' : 1; S.onbFrom = S.onb === 'relief' ? 'relief' : ''; S.lastPractice = S.onb === 'relief' ? 'sigh' : ''; render(true); },
   onbNext: () => { S.onb = S.onb === 'relief' ? 1 : S.onb + 1; haptic('select'); render(true); },
@@ -1323,7 +1467,14 @@ const ACT = {
   call: (num) => { haptic('medium'); if (inTG) { const u = new URL('call.html', location.href); u.searchParams.set('n', num); try { tg.openLink(u.href); return; } catch (e) {} } location.href = 'tel:' + num; },
   ciQ: (i) => { S.ci.q = +i; haptic('select'); render(true); },
   ciI: (v) => { S.ci.i = +v; haptic('select'); render(true); },
-  ciW: (w) => { const c = S.ci; c.w = w || null; c.done = true; S.history.unshift({ t: Date.now(), q: c.q, i: c.i, w: c.w }); saveHistory(); haptic('ok'); render(true); },
+  ciW: (w) => { const c = S.ci; c.w = w || null; c.step = 'ctx'; c.tr = ''; c.b = ''; c.hp = ''; haptic('select'); render(true); },
+  ciPick: (arg) => { const [key, k] = arg.split(':'), c = S.ci, cur = c[key] || ''; c[key] = cur.indexOf(k) >= 0 ? cur.replace(k, '') : cur + k; haptic('select'); render(); },
+  ciSave: (a, el) => {
+    const c = S.ci, skip = el && el.classList.contains('btn-ghost'); c.done = true; c.step = null;
+    const h = { t: Date.now(), q: c.q, i: c.i, w: c.w };
+    if (!skip) { if (c.tr) h.tr = c.tr; if (c.b) h.b = c.b; if (c.hp) h.hp = c.hp; }
+    S.history.unshift(h); saveHistory(); haptic('ok'); render(true);
+  },
   diaryMode: (m) => { S.diaryMode = m; S.justSaved = false; render(); },
   saveFree: () => { if (!S.draft.trim()) return; addEntry('free', S.draft.trim()); S.draft = ''; S.justSaved = true; haptic('ok'); render(); },
   qSkip: () => advanceQ(''), qNext: () => advanceQ(S.qDraft.trim()),
