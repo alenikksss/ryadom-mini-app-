@@ -295,6 +295,8 @@ h2{font-size:19px;font-weight:700}
 .stage.idle .r{animation:softpulse 4s ease-in-out infinite}
 .lp{font-size:16px;line-height:1.55;color:var(--soft);margin:0 0 12px}.lp:last-child{margin:0}
 @media (prefers-reduced-motion: reduce){*{animation:none!important}.calm-out,.sg2,.sg3{opacity:0!important}}
+/* Redesign v5 */
+.v5mood{padding:18px 13px;border-radius:26px;background:radial-gradient(ellipse at 50% 45%,#292d2e,#1a191f 65%);overflow:hidden}.v5orbit{height:210px;position:relative;touch-action:pan-y;user-select:none;overflow:hidden}.v5orbits{position:absolute;inset:0;width:100%;height:100%;pointer-events:none}.v5blob{position:absolute;top:50%;left:50%;width:145px;height:145px;border:0;background:none;padding:0;transition:transform .35s cubic-bezier(.2,.8,.2,1),opacity .35s}.v5blob svg{width:100%;filter:drop-shadow(0 6px 12px #0005)}.v5arrow{position:absolute;top:48%;z-index:6;border:0;border-radius:20px;background:#14131888;color:var(--light);width:32px;height:38px;font-size:26px}.v5arrow.left{left:0}.v5arrow.right{right:0}.v5emotion{text-align:center;font-size:24px;font-weight:800}.v5hint{text-align:center;font-size:13px;color:var(--muted);margin:5px 0}.v5dots{display:flex;justify-content:center;gap:8px;margin:12px 0}.v5dots button{border:0;border-radius:10px;width:9px;height:9px;background:#55515a;padding:0}.v5dots button.on{width:22px;background:var(--p-mint)}.v5info{border-top:1px solid var(--line);padding-top:13px;font-size:12px;line-height:1.55;color:var(--muted)}.v5days{display:grid;grid-template-columns:repeat(7,1fr);width:100%;text-align:center;font-size:11px;color:var(--muted)}.v5metrics{display:grid;grid-template-columns:1fr 1.15fr 1fr;width:100%;gap:8px;border-top:1px solid var(--line);padding-top:12px}.v5metrics b,.v5metrics small{display:block}.v5metrics b{font-size:13px}.v5metrics small{font-size:10px;color:var(--muted)}.v5practice{display:flex;align-items:center;border-bottom:1px solid var(--line)}.v5practice .rowcard{background:none;padding:14px 0;flex:1;min-width:0}.v5fav{background:none;border:0;color:var(--p-mint);font-size:25px;min-width:44px;min-height:44px}.v5learn{background:linear-gradient(120deg,#302b32,#20242b)}.tab-sos span.c::after{animation:none}@media(prefers-reduced-motion:reduce){.v5blob{transition:none}}
 </style>
 </head>
 <body>
@@ -404,7 +406,7 @@ const parse = (s, d) => { try { return s ? JSON.parse(s) : d; } catch (e) { retu
 
 /* ---------- состояние ---------- */
 const user = (tg && tg.initDataUnsafe && tg.initDataUnsafe.user) || null;
-const HOME_DEFAULT = ['mood', 'rec', 'note'];
+const HOME_DEFAULT = ['week', 'mood', 'rec'];
 const DEFAULT_MSG = 'Привет. Мне сейчас очень тяжело. Можешь написать или позвонить, когда увидишь?';
 const S = {
   screen: 'splash', stack: [], loaded: false, splashDone: false,
@@ -492,6 +494,7 @@ function applyLoaded(r) {
   if (!prefs.msg) prefs.msg = DEFAULT_MSG;
   if (!Array.isArray(prefs.home)) prefs.home = HOME_DEFAULT.slice();
   if (!Array.isArray(prefs.favs)) prefs.favs = [];
+  if(!Array.isArray(prefs.remindTimes))prefs.remindTimes=[];
   S.history = hist; S.feels = feels; S.entries = entries; S.prefs = prefs;
   S.days = Object.assign(parseDays(v.days), S.loadFailed ? S.days : {});
   if (off) {
@@ -570,10 +573,10 @@ const QS = [
 ];
 const GROUND = [
   { big: '5', t: 'Назови 5 вещей, которые видишь', h: 'Можно шёпотом. Лампа, чашка, край одеяла…' },
-  { big: '4', t: 'Найди 4 звука вокруг', h: 'Холодильник, машины за окном, твоё дыхание.' },
-  { big: '3', t: 'Потрогай 3 предмета', h: 'Какие они: тёплые, гладкие, мягкие?' },
+  { big: '4', t: 'Потрогай 4 предмета', h: 'Заметь их текстуру и температуру.' },
+  { big: '3', t: 'Назови 3 звука вокруг', h: 'Прислушайся к окружающим звукам.' },
   { big: '2', t: 'Заметь 2 запаха', h: 'Если не получается — вспомни любимые.' },
-  { big: '1', t: 'Сделай один медленный выдох', h: 'Длиннее вдоха. Плечи можно опустить.' }
+  { big: '1', t: 'Заметь один вкус', h: 'Затем спокойно подыши в своём ритме.' }
 ];
 const PRAC = {
   pmr: { title: 'Расслабить мышцы', note: 'Напрягай без боли, вполсилы. Если где-то болит — пропусти этот шаг.', steps: [
@@ -613,14 +616,14 @@ const gadList = () => (Array.isArray(S.prefs.gad) ? S.prefs.gad : []);
 const gadDue = () => { const g = gadList()[0]; return !g || Date.now() - g[0] >= 14 * 86400000; };
 /* ---------- v13: памятки по минуте ---------- */
 const LEARN = [
-  { id: 'body', topic: 'Тело', badge: 'rose', title: 'Почему тревога — в теле', sub: 'Сердце, дыхание, мышцы', p: ['Тревога включает древнюю систему «бей или беги». Сердце бьётся чаще, дыхание становится поверхностным, мышцы напрягаются — тело готовится к опасности, даже если её нет.', 'Эти ощущения неприятные, но сами по себе не опасны. Это как сигнализация, которая срабатывает слишком чувствительно.', 'Длинный выдох — самый быстрый способ сказать телу «отбой»: он помогает включить систему успокоения.'], go: ['practice', 'sigh', 'Подышать минуту'] },
+  { id: 'body', topic: 'Тело', badge: 'rose', title: 'Почему тревога — в теле', sub: 'Сердце, дыхание, мышцы', p: ['Тревога включает древнюю систему «бей или беги». Сердце бьётся чаще, дыхание становится поверхностным, мышцы напрягаются — тело готовится к опасности, даже если её нет.', 'Эти ощущения могут быть связаны с тревогой. Новые, сильные или необычные симптомы требуют медицинской оценки. Это как сигнализация, которая срабатывает слишком чувствительно.', 'Комфортное дыхание с мягким выдохом иногда помогает расслабиться.'], go: ['practice', 'sigh', 'Подышать минуту'] },
   { id: 'wave', topic: 'Паника', badge: 'teal', title: 'Тревога как волна', sub: 'Она растёт, достигает пика и спадает', p: ['Тревога поднимается, достигает пика и спадает — даже если ничего не делать. Пик обычно длится минуты, а не часы.', 'Борьба с волной часто её усиливает. Попробуй наблюдать: «вот она растёт… вот пик… вот спадает».', 'Если накрывает очень сильно или долго не проходит — открой SOS, там есть люди, которые помогут.'], go: ['practice', 'ground', 'Заземлиться'] },
   { id: 'avoid', topic: 'Мысли', badge: 'olive', title: 'Почему избегание кормит тревогу', sub: 'Сейчас легче — потом сильнее', p: ['Когда мы избегаем того, что пугает, становится легче — но ненадолго. Мозг запоминает: «опасность была настоящей, хорошо, что ушли».', 'В следующий раз тревога приходит сильнее, и избегать хочется ещё больше. Так круг замыкается.', 'Выход — маленькие шаги навстречу, в своём темпе. Какие именно — лучше решить вместе с психологом.'], go: null },
   { id: 'session', topic: 'Терапия', badge: 'brown', title: 'Как взять больше от сессии', sub: 'Конкретика вместо «вроде нормально»', p: ['Между встречами многое забывается. Короткие отметки «что запустило и что помогло» дают психологу конкретику.', 'Перед сессией открой конспект недели и выбери одну тему, о которой важно поговорить.', 'Можно прямо сказать: «Мне трудно об этом говорить». Это тоже материал для работы.'], go: ['nav', 'summary', 'Открыть конспект'] }
 ];
 const PNAMES = { sigh: 'Двойной вдох', breathe: 'Спокойное дыхание', ground: 'Заземление', pmr: 'Расслабление мышц', self: 'Пауза самосострадания' };
 const TITLES = { gad: 'Тест тревоги', learn: 'Памятка', homeEdit: 'Главная', sos: '', checkin: 'Чек-ин', diary: '', summary: 'Конспект', practices: '', breathe: 'Дыхание', sigh: 'Дыхание', ground: 'Заземление', prac: 'Практика', write: 'Практика', feel: '', me: '', contacts: 'Близкие люди', progress: 'Моя динамика', reminders: 'Время для себя' };
-const ROOT = { gad: 'me', learn: 'practices', homeEdit: 'home', home: 'home', practices: 'practices', breathe: 'practices', sigh: 'practices', ground: 'practices', prac: 'practices', write: 'practices', diary: 'diary', summary: 'diary', me: 'me', contacts: 'me', progress: 'me', reminders: 'me', checkin: 'home', sos: 'sos' };
+const ROOT = { gad: 'home', learn: 'practices', homeEdit: 'home', home: 'home', practices: 'practices', breathe: 'practices', sigh: 'practices', ground: 'practices', prac: 'practices', write: 'practices', diary: 'diary', summary: 'diary', me: 'me', contacts: 'me', progress: 'home', reminders: 'me', checkin: 'home', sos: 'sos' };
 
 /* ---------- утилиты ---------- */
 const esc = (s) => String(s == null ? '' : s).replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
@@ -681,11 +684,12 @@ const dots = (n, cur, color) => `<div class="dots">${Array.from({ length: n }, (
 function nav(screen, arg) {
   if (S.screen !== screen) S.stack.push(S.screen);
   S.screen = screen; S.justSaved = false; S.sosOpen = false;
+  if(screen==='progress') S.wk=0;
   if (screen === 'sos') haptic('medium');
   if (screen === 'breathe' || screen === 'sigh' || screen === 'ground') S.lastPractice = screen;
   if (screen === 'ground') S.gStep = 0;
   if (screen === 'prac') { S.pid = arg || 'pmr'; S.pStep = 0; S.lastPractice = S.pid; }
-  if (screen === 'write') { S.wKind = arg || 'worry'; S.wDraft = ''; S.wDone = false; }
+  if (screen === 'write') { S.wKind = arg || 'worry'; S.wDraft = ''; S.wDone = false; S.wDate=null; }
   if (screen === 'checkin') S.ci = { q: arg == null ? null : +arg, i: null, w: null, done: false };
   if (screen === 'feel') S.feel = null;
   if (screen === 'gad') S.g = { i: -1, a: [] };
@@ -707,24 +711,10 @@ function back() {
   S.screen = !agreed() ? 'consent' : (prev === 'splash' || prev === 'onb' || prev === 'consent') ? 'home' : prev; S.justSaved = false;
   render(true);
 }
-/* ---------- анонимная продуктовая аналитика (Яндекс Метрика) ----------
-   Отправляется только: факт входа/выхода и название экрана (home, practices, sos…).
-   НЕ отправляется: записи, отметки настроения, близкие, имя, данные Telegram.
-   Пользователь может выключить на экране «Я». Пока YM_ID = 0 — ничего не грузится. */
-const YM_ID = 114834686;  // номер счётчика Яндекс Метрики
-const FEEDBACK_URL = '';  // ← ВПИШИ СЮДА ЗАНОВО ссылку на Яндекс Форму (ФИО + телефон + согласие), в кавычках
-const AN = { ready: false, last: '' };
-function statsOn() { return !!YM_ID && S.prefs.stats !== false; }
-function ymInit() {
-  if (AN.ready || !statsOn() || !agreed()) return; AN.ready = true;
-  (function (m, e, t, r, i, k, a) { m[i] = m[i] || function () { (m[i].a = m[i].a || []).push(arguments); }; m[i].l = 1 * new Date(); k = e.createElement(t); a = e.getElementsByTagName(t)[0]; k.async = 1; k.src = r; a.parentNode.insertBefore(k, a); })(window, document, 'script', 'https://mc.yandex.ru/metrika/tag.js', 'ym');
-  window.ym(YM_ID, 'init', { defer: true, clickmap: false, trackLinks: false, accurateTrackBounce: true, webvisor: false, trackHash: false, params: {} });
-  goal('app_open'); hit(S.screen);
-}
-function goal(g) { if (AN.ready && statsOn() && window.ym) { try { window.ym(YM_ID, 'reachGoal', g); } catch (e) {} } }
-function hit(sc) { if (!AN.ready || !statsOn() || !window.ym || sc === AN.last) return; AN.last = sc; try { window.ym(YM_ID, 'hit', '/' + sc, { title: sc }); } catch (e) {} }
-document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'hidden') goal('app_close'); else goal('app_return'); });
-
+const FEEDBACK_URL = '';
+function ymInit() {}
+function hit() {}
+function goal() {}
 function leaveSplash() {
   if (S.screen !== 'splash' || !S.loaded || !S.splashDone) return;
   S.screen = !agreed() ? 'consent' : S.prefs.onboarded ? 'home' : 'onb'; S.onb = 0; render(true); if (agreed()) ymInit();
@@ -732,29 +722,9 @@ function leaveSplash() {
 if (tg) { try { tg.BackButton.onClick(back); } catch (e) {} }
 
 
-/* ---------- согласие с правилами (до него открыт только SOS) ---------- */
 const RULES_VER = 1;
-const agreed = () => (S.prefs.agreed || 0) >= RULES_VER;
-function vConsent() {
-  const on = S.csOk, st = S.prefs.stats !== false;
-  const B = (k, svg) => `<span class="badge sm" style="background:${BADGE[k][0]}">${svg(BADGE[k][1])}</span>`;
-  return `<div class="col g20">
-    <div class="col g10 px4" style="padding-top:8px"><span style="opacity:.9">${LOTUS(44)}</span><h1>Прежде чем начать</h1><p class="s15 muted lh">Пара честных договорённостей — чтобы тебе было спокойно здесь.</p></div>
-    <div class="col g10">
-      <div class="cs-rule">${B('rose', I.heart)}<span><b>Это поддержка, а не лечение</b><p>«Рядом» помогает между сессиями, но не заменяет психолога и не ставит диагнозов. Если есть угроза жизни — звони 112.</p></span></div>
-      <div class="cs-rule">${B('teal', I.lock)}<span><b>Твои записи — только у тебя</b><p>Дневник, настроение и близкие хранятся в твоём облаке Telegram. Мы их не видим и не можем прочитать.</p></span></div>
-      <div class="cs-rule">${B('olive', I.chart)}<span style="flex:1"><b>Анонимная статистика</b><p>Считаем только входы и какие экраны открываются — без текстов, имени и настроения. Можно выключить сейчас или потом в «Я».</p></span>
-        ${YM_ID ? `<button class="toggle ${st ? 'on' : ''}" data-act="stats" role="switch" aria-checked="${st}" aria-label="Анонимная статистика" style="margin-top:2px"></button>` : ''}</div>
-    </div>
-    <a class="s14 px4" href="rules.html" data-act="rules" style="color:var(--p-mint);font-weight:600;text-decoration:none">Полный текст правил →</a>
-    <div class="col g8">
-      <button class="cs-check ${on ? 'on' : ''}" data-act="csToggle" role="checkbox" aria-checked="${!!on}"><span class="cs-box">${on ? ic('<path d="M5 12l5 5 9-10"/>', '#155770', 18) : ''}</span><span>Я прочитал(а) правила и согласен(на) с ними</span></button>
-      <button class="btn ${on ? 'btn-gold' : 'btn-off'}" data-act="csAgree" ${on ? '' : 'aria-disabled="true"'}>Принять и начать</button>
-      <button class="cs-sos" data-act="nav" data-arg="sos">${I.phone('#D5B6B7')}Мне плохо прямо сейчас</button>
-    </div>
-  </div>`;
-}
-
+const agreed = () => true;
+function vConsent() { return vOnb(); }
 /* ---------- знакомство (первый вход) ---------- */
 function vOnb() {
   const step = S.onb;
@@ -863,16 +833,7 @@ const SG = (id, c) => id === 'ground' ? `<span style="color:${c}">5</span>` : ic
   dump: '<path d="M20 14A8 8 0 1 1 10 4a6 6 0 0 0 10 10z"/>'
 }[id] || '', c, 22);
 const ARROW = (c) => `<svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="${c}" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M7 17L17 7M9 7h8v8"/></svg>`;
-const WIDGETS = {
-  mood: ['Как ты сейчас?', 'отметить состояние в одно касание'],
-  rec: ['Для тебя сейчас', 'одна практика под момент'],
-  note: ['Быстрая запись', 'строка, которая ведёт в дневник'],
-  week: ['Моя неделя', 'мини-график настроения'],
-  favs: ['Любимые практики', 'те, что помогают тебе'],
-  breath: ['Подышать минуту', 'кольца для спокойного дыхания'],
-  contacts: ['Близкие', 'написать в одно касание'],
-  summary: ['Конспект к сессии', 'неделя коротко для психолога']
-};
+const WIDGETS = {week:['Моя неделя','Динамика'],mood:['Как ты сейчас?','Чек-ин'],rec:['Для тебя сейчас','Рекомендация']};
 // плашки-иконки: [фон, цвет значка]
 const BADGE = { rose: ['#D5B6B7', '#3A2526'], teal: ['#155770', '#D1F8C5'], mint: ['#D1F8C5', '#155770'], brown: ['#584523', '#F0DFC0'], olive: ['#5E654D', '#D1F8C5'] };
 const MBADGE = { anx: 'rose', low: 'teal', numb: 'olive', ok: 'mint' };
@@ -887,15 +848,19 @@ const badge = (kind, inner, sm) => { const b = BADGE[kind]; return `<span class=
 const moodBadge = (k, sm) => badge(MBADGE[k], (c) => ic(MICON[k], c, sm ? 20 : 24).replace('stroke-width="1.8"', 'stroke-width="2.2"'), sm);
 const pracBadge = (id, sm) => badge(PBADGE[id] || 'teal', (c) => SG(id, c).replace('stroke-width="1.8"', 'stroke-width="2.2"'), sm);
 const PENCIL = ic('<path d="M4 20h4L19 9l-4-4L4 16z"/><path d="M14 6l4 4"/>', null, 20);
-function homeList() { const h = (S.prefs.home || []).filter((id) => WIDGETS[id]); return h.length ? h : HOME_DEFAULT.slice(); }
+function homeList() { return ['week','mood','rec'].filter(id=>id==='mood'||!S.prefs.v5Hidden?.includes(id)); }
+let orbitIndex=0, orbitSerial=0;
+function blob(i){const id='blob'+orbitSerial++, c=MOODS[i].c, paths=['M12 47C7 29 38 25 54 12C72 0 88 12 86 37C84 67 65 88 36 83C16 80 7 65 12 47Z','M12 57C11 37 35 6 50 7C70 8 89 40 90 61C91 83 66 84 49 79C29 85 10 79 12 57Z','M14 30C26 13 61 5 78 19C94 32 92 62 77 76C57 92 17 75 10 55C6 45 9 37 14 30Z','M11 45C15 22 51 9 72 13C96 18 98 52 81 72C64 92 30 88 17 70C10 63 8 54 11 45Z'];const faces=['<circle cx="39" cy="48" r="2"/><circle cx="58" cy="48" r="2"/><path d="M34 61q5-7 10 0t10 0t10 0"/>','<path d="M30 43q6 8 12 0M58 43q6 8 12 0M39 61q11-10 22 0"/>','<circle cx="39" cy="42" r="2"/><circle cx="60" cy="42" r="2"/><path d="M42 57h16"/>','<path d="M29 43q6-8 12 0M57 43q6-8 12 0M39 54q10 16 22 0"/>'];return `<svg viewBox="0 0 100 100" aria-hidden="true"><defs><radialGradient id="${id}" cx="28%" cy="18%" r="90%"><stop stop-color="#f8f6e8"/><stop offset=".38" stop-color="${c}"/><stop offset="1" stop-color="${['#a77b83','#466979','#65694e','#82af8b'][i]}"/></radialGradient></defs><path d="${paths[i]}" fill="url(#${id})"/><g stroke="#34413f" stroke-width="2.3" stroke-linecap="round" fill="none">${faces[i]}</g>${i===3?'<ellipse cx="50" cy="50" rx="49" ry="17" transform="rotate(-27 50 50)" stroke="#d1f8c5" fill="none" opacity=".7"/>':''}</svg>`;}
+function orbitUpdate(){const o=document.querySelector('.v5orbit');if(!o)return;const dist=Math.min(108,o.clientWidth*.32);o.querySelectorAll('.v5blob').forEach((el,i)=>{let d=(i-orbitIndex+4)%4;if(d===3)d=-1;el.style.transform=`translate(-50%,-50%) translate(${d===2?0:d*dist}px,${d===0?0:d===2?-64:17}px) scale(${d===0?1:d===2?.32:.48})`;el.style.opacity=d===0?1:d===2?.4:.8;el.style.zIndex=d===0?4:d===2?1:2;el.setAttribute('aria-pressed',String(d===0));});document.querySelector('.v5emotion').textContent=MOODS[orbitIndex].label;document.querySelector('.v5emotion').style.color=MOODS[orbitIndex].c;document.querySelector('.v5hint').textContent=MOODS[orbitIndex].hint;document.querySelectorAll('.v5dots button').forEach((e,i)=>e.classList.toggle('on',i===orbitIndex));}
+function orbitRotate(n){orbitIndex=(orbitIndex+n+4)%4;haptic('select');orbitUpdate();}
+let swipeUntil=0, swipeStart=null;
+document.addEventListener('pointerdown',e=>{if(e.target.closest('.v5orbit'))swipeStart=[e.clientX,e.clientY];});
+document.addEventListener('pointerup',e=>{if(!swipeStart)return;const dx=e.clientX-swipeStart[0],dy=e.clientY-swipeStart[1];swipeStart=null;if(Math.abs(dx)>25&&Math.abs(dx)>Math.abs(dy)){swipeUntil=Date.now()+350;orbitRotate(dx>0?-1:1);}});
+document.addEventListener('pointercancel',()=>swipeStart=null);
+window.addEventListener('resize',orbitUpdate);
+
 const W = {
-  mood() {
-    const tc = todayCheckin(), mood = tc ? MOODS[tc.q] : null;
-    return `<div class="col g12">
-      <div class="row between px4"><h2>Как ты сейчас?</h2>${tc ? `<span class="s13 muted">сегодня: ${mood.label.toLowerCase()}</span>` : ''}</div>
-      <div class="bento">${MOODS.map((m, i) => `<button class="pcard mood" data-act="nav" data-arg="checkin" data-arg2="${i}">${moodBadge(m.k)}<span class="col g4"><b>${m.label}</b><span class="sub">${m.hint}</span></span></button>`).join('')}</div>
-    </div>`;
-  },
+  mood() {return `<section class="v5mood"><h2>Как ты сейчас?</h2><div class="v5orbit"><svg class="v5orbits" viewBox="0 0 320 210" preserveAspectRatio="none"><ellipse cx="160" cy="105" rx="151" ry="55" transform="rotate(-12 160 105)" fill="none" stroke="#b3bbab" opacity=".24"/><path d="M5 153Q90 187 160 174T313 99M20 70Q160 1 302 74" stroke="#b3bbab" opacity=".18" fill="none"/><circle cx="275" cy="67" r="2.5" fill="#a7bba4"/><path d="M60 45h8m-4-4v8M243 177h6m-3-3v6" stroke="#d5b6b7" opacity=".6"/></svg>${MOODS.map((m,i)=>`<button class="v5blob" data-act="orbitPick" data-arg="${i}" aria-label="${m.label}">${blob(i)}</button>`).join('')}<button class="v5arrow left" data-act="orbitMove" data-arg="-1" aria-label="Предыдущее состояние">‹</button><button class="v5arrow right" data-act="orbitMove" data-arg="1" aria-label="Следующее состояние">›</button></div><div class="v5emotion" aria-live="polite"></div><div class="v5hint"></div><div class="v5dots">${MOODS.map((m,i)=>`<button data-act="orbitSelect" data-arg="${i}" aria-label="${m.label}"></button>`).join('')}</div><p class="v5info">ⓘ &nbsp; Листай чубриков влево или вправо. Нажми на центрального, чтобы подробнее отметить своё состояние.</p></section>`;},
   rec() {
     const hr = new Date().getHours(), tc = todayCheckin(), mood = tc ? MOODS[tc.q] : null, night = hr >= 21 || hr < 5;
     const rec = PRACTICES.find((p) => p.id === (tc ? SUGG[mood.k][0] : (night ? 'dump' : 'calm')));
@@ -905,20 +870,7 @@ const W = {
       <span class="go">${ARROW('#155770')}</span></button>`;
   },
   note() { return `<button class="quick" data-act="tab" data-arg="diary"><span>${S.draft.trim() ? 'Продолжить начатую запись' : 'Что крутится в голове?'}</span><span class="pill">В дневник</span></button>`; },
-  week() {
-    const mon = weekStart(0), today = new Date(); let dots = '', n = 0;
-    const check = ic('<path d="M5 12l5 5 9-10"/>', '#0F0E12', 16).replace('stroke-width="1.8"', 'stroke-width="2.6"');
-    for (let i = 0; i < 7; i++) {
-      const d = new Date(mon); d.setDate(mon.getDate() + i);
-      const v = S.days[dKey(d)], isT = sameDay(d, today);
-      if (v) n++;
-      const st = v ? `background:${MOODS[v[0]] ? MOODS[v[0]].c : '#8A9273'};border-color:transparent` : (isT ? 'border:1.5px dashed var(--p-mint)' : '');
-      dots += `<span><i style="${st}">${v ? check : ''}</i><span style="${isT ? 'color:var(--p-mint);font-weight:700' : ''}">${SHORT[d.getDay()]}</span></span>`;
-    }
-    return `<button class="wcard" data-act="tab" data-arg="me">
-      <span class="row between" style="width:100%"><span class="row g12">${badge('mint', (c) => `<span style="color:${c};font-size:18px;font-weight:800">${n}</span>`, true)}<span class="col g2"><span class="s16 b7">Моя неделя</span><span class="s12 muted">${n ? 'отмечено дней: ' + n + ' из 7' : 'пока пусто — и это нормально'}</span></span></span>${I.chevR()}</span>
-      <span class="streak" style="width:100%">${dots}</span></button>`;
-  },
+  week() {const mon=weekStart(0), cnt=[0,0,0,0], pts=[];for(let i=0;i<7;i++){const d=new Date(mon);d.setDate(mon.getDate()+i);const v=S.days[dKey(d)];if(v&&MOODS[v[0]])cnt[v[0]]++;pts.push(v&&MOODS[v[0]]?v:null);}const n=pts.filter(Boolean).length,max=Math.max(...cnt),dom=n?(cnt.filter(x=>x===max).length===1?MOODS[cnt.indexOf(max)].label:'Разные'):'—';const y=v=>v?48-v[1]*7:30;return `<button class="wcard" data-act="nav" data-arg="progress"><span class="row between" style="width:100%"><span class="row g12">${badge('mint',c=>`<b style="color:${c}">${n}</b>`,true)}<span class="col g4"><b>Моя неделя</b><span class="s12 muted">Твои состояния за эту неделю</span></span></span>${I.chevR()}</span><svg viewBox="0 0 300 58" width="100%">${pts.map((v,i)=>{const x=12+i*46,prev=pts[i-1];return (v&&prev?`<path d="M${x-46} ${y(prev)} C${x-23} ${y(prev)},${x-23} ${y(v)},${x} ${y(v)}" stroke="#a9c5ab" fill="none" stroke-width="1.5"/>`:'')+`<circle cx="${x}" cy="${y(v)}" r="5" fill="${v?MOODS[v[0]].c:'#1a191f'}" stroke="${v?MOODS[v[0]].c:'#55515e'}"/>`;}).join('')}</svg><span class="v5days">${['Пн','Вт','Ср','Чт','Пт','Сб','Вс'].map(d=>`<span>${d}</span>`).join('')}</span><span class="v5metrics"><span><b>${n} из 7</b><small>дней отмечено</small></span><span><b>${dom}</b><small>чаще всего</small></span><span><b>${Math.round(n/7*100)}%</b><small>недели отмечено</small></span></span></button>`;},
   favs() {
     const list = (S.prefs.favs || []).map((id) => PRACTICES.find((p) => p.id === id)).filter(Boolean);
     if (!list.length) return `<button class="wcard" data-act="nav" data-arg="homeEdit"><span class="s16 b7">Любимые практики</span><span class="s13 muted lh">Выбери, какие практики держать под рукой — они появятся здесь.</span></button>`;
@@ -947,27 +899,10 @@ function vHome() {
     <div class="hello"><span class="col g6"><span class="s15 muted">${greet},</span><h1>${esc(nm)}</h1></span>
       <button class="editbtn" data-act="nav" data-arg="homeEdit" aria-label="Настроить главную">${PENCIL}</button></div>
     ${homeList().map((id) => W[id]()).join('')}
-    <button class="btn btn-ghost" data-act="nav" data-arg="homeEdit" style="margin-top:-8px">${PENCIL}Настроить главную</button>
+
   </div>`;
 }
-function vHomeEdit() {
-  const on = homeList(), off = Object.keys(WIDGETS).filter((id) => on.indexOf(id) < 0);
-  const up = ic('<path d="M12 19V5M6 11l6-6 6 6"/>', null, 18), down = ic('<path d="M12 5v14M6 13l6 6 6-6"/>', null, 18);
-  const favs = S.prefs.favs || [];
-  return `<div class="col g24">
-    <div class="col g6 px4"><h1>Твоя главная</h1><span class="s14 muted lh">Оставь то, что помогает. Порядок меняется стрелками. SOS всегда внизу.</span></div>
-    <div class="col g10">${on.map((id, i) => `<div class="wrow">
-      <span class="col g4" style="flex:1;min-width:0"><span class="s16 b7">${WIDGETS[id][0]}</span><span class="s13 muted">${WIDGETS[id][1]}</span></span>
-      <button class="ibtn" data-act="hMove" data-arg="${i}:-1" aria-label="Выше" ${i ? '' : 'disabled'}>${up}</button>
-      <button class="ibtn" data-act="hMove" data-arg="${i}:1" aria-label="Ниже" ${i < on.length - 1 ? '' : 'disabled'}>${down}</button>
-      <button class="ibtn" data-act="hDel" data-arg="${id}" aria-label="Убрать" ${on.length > 1 ? '' : 'disabled'}>${I.x('#E8DCC8')}</button></div>`).join('')}</div>
-    ${on.indexOf('favs') >= 0 ? `<div class="col g10"><h2 class="px4">Любимые практики</h2><div class="row g8 wrap">${PRACTICES.map((p) => `<button class="chip ${favs.indexOf(p.id) >= 0 ? 'on' : ''}" data-act="hFav" data-arg="${p.id}">${p.title}</button>`).join('')}</div><span class="s12 muted px4">На главной поместятся до четырёх.</span></div>` : ''}
-    ${off.length ? `<div class="col g10"><h2 class="px4">Можно добавить</h2>${off.map((id) => `<div class="wrow off">
-      <span class="col g4" style="flex:1;min-width:0"><span class="s16 b7">${WIDGETS[id][0]}</span><span class="s13 muted">${WIDGETS[id][1]}</span></span>
-      <button class="ibtn add" data-act="hAdd" data-arg="${id}" aria-label="Добавить">${I.plus('#0F0E12')}</button></div>`).join('')}</div>` : ''}
-    <div class="col g10"><button class="btn btn-gold" data-act="home">Готово</button><button class="btn btn-ghost" data-act="hReset">Вернуть как было</button></div>
-  </div>`;
-}
+function vHomeEdit(){return `<div class="col g20"><h1>Настроить главную</h1><p class="muted">Чек-ин всегда остаётся на главной.</p>${['week','rec'].map(id=>`<button class="listrow" data-act="v5Toggle" data-arg="${id}">${WIDGETS[id][0]}<span class="toggle ${homeList().includes(id)?'on':''}"></span></button>`).join('')}<button class="btn btn-gold" data-act="home">Готово</button></div>`;}
 
 function vSos() {
   const cs = S.prefs.contacts;
@@ -983,12 +918,7 @@ function vSos() {
   return `<div class="col g24">
     <div class="col g8 px4"><h1>${esc(S.name.charAt(0).toUpperCase() + S.name.slice(1))},<br>я рядом.</h1><p class="s15 lh soft">Это пройдёт. Давай по одному шагу.</p></div>
     <div class="col g10">${write}</div>
-    <div class="breath">
-      <div class="bstage" aria-hidden="true"><span class="r b1"></span><span class="r b2"></span><span class="r b3"></span><span style="position:relative">${LOTUS(26)}</span></div>
-      <div class="col g4" style="min-width:0"><span class="eyebrow" style="color:var(--water2)">Дыши со мной</span>
-        <div class="says sm"><span class="calm-in">Вдох…</span><span class="calm-out">Выдох…</span></div>
-        <span class="s13 lh muted">Просто следи за кольцами.</span></div>
-    </div>
+    <button class="rowcard" data-act="practice" data-arg="sigh">${pracBadge('sigh',true)}<span class="col g4" style="flex:1"><b>Мне нужно успокоиться</b><small class="muted">Короткая практика дыхания</small></span>${I.chevR()}</button>
     <div class="col g10">
       <span class="s13 px4 muted">Специалист — анонимно и круглосуточно</span>
       <div class="hot">
@@ -1089,7 +1019,7 @@ function weekCard() {
     <div class="row g12" style="padding-top:14px;border-top:1px solid var(--line)">${foot}</div>
   </div>`;
 }
-function vProgress() { return weekCard(); }
+function vProgress(){return `<div class="col g20"><h1>Моя динамика</h1>${weekCard()}<button class="rowcard" data-act="nav" data-arg="gad">${badge('olive',I.chart,true)}<span class="col g4" style="flex:1"><b>Тест тревоги GAD-7</b><small class="muted">7 вопросов · не диагноз</small></span>${I.chevR()}</button></div>`;}
 
 const TAGS = { q: ['Ответы на вопросы', 'background:#2C2619;color:#C9A876'], free: ['Запись', 'background:#22202A;color:#D9CDB9'], worry: ['Отложенная тревога', 'background:#2A1F27;color:#E3B9B9'], dump: ['Список на завтра', 'background:#1E2329;color:#A3B2C0'] };
 function vDiary() {
@@ -1106,7 +1036,7 @@ function vDiary() {
         <textarea id="qa" class="ta" rows="3" maxlength="2000" data-model="qDraft" placeholder="Как получится">${esc(S.qDraft)}</textarea>
         <div class="row g10"><button class="btn btn-out" data-act="qSkip">Пропустить</button><button class="btn btn-gold" data-act="qNext">${qi < 4 ? 'Дальше' : 'Сохранить'}</button></div>
       </div>`;
-  const shown = S.showAll ? S.entries.slice(0, 40) : S.entries.slice(0, 3);
+  const found=S.entries.filter(e=>e.x.toLowerCase().includes((S.diarySearch||'').toLowerCase())); const shown = S.showAll||S.diarySearch ? found : found.slice(0,3);
   const sm = buildSummary();
   return `<div class="col g24">
     <h1 class="px4">Дневник</h1>
@@ -1119,7 +1049,7 @@ function vDiary() {
     ${editor}
     ${S.justSaved ? '<p class="s14" style="color:var(--gold);margin-top:-8px">Сохранено. Попадёт в конспект к сессии.</p>' : ''}
     ${S.entries.length ? `<div class="col g10">
-      <h2 class="px4">Мои записи</h2>
+      <h2 class="px4">Мои записи</h2><input class="inp" data-model="diarySearch" value="${esc(S.diarySearch||'')}" placeholder="Поиск записей" aria-label="Поиск записей">
       ${shown.map((e) => `<div class="entry"><div class="row between"><span class="tag" style="${(TAGS[e.g] || TAGS.free)[1]}">${(TAGS[e.g] || TAGS.free)[0]}</span><span class="s12 muted">${whenOf(e.t)}</span></div><span class="txt">${esc(e.x)}</span><div><button class="linkbtn" data-act="delEntry" data-arg="${e.id}">Удалить</button></div></div>`).join('')}
       ${S.entries.length > 3 && !S.showAll ? `<button class="btn btn-ghost" data-act="showAll">Показать все (${S.entries.length})</button>` : ''}
     </div>` : '<p class="s14 muted lh" style="padding:0 2px">Если не знаешь, с чего начать, — попробуй «По вопросам».</p>'}
@@ -1182,20 +1112,9 @@ function vSummary() {
 }
 
 const PFILL = { sigh: 'var(--d-rose)', ground: 'var(--d-sage)', worry: 'var(--d-gold)', self: 'var(--d-cream)', calm: 'var(--d-water)' };
-function vPractices() {
-  const FL = [['all', 'Все']].concat(MOODS.slice(0, 3).map((m) => [m.k, m.label]));
-  const list = PRACTICES.filter((p) => S.pFilter === 'all' || p.tags.indexOf(S.pFilter) >= 0);
-  return `<div class="col g24">
-    <div class="col g6 px4"><h1>Практики</h1><span class="s14 muted">Выбери по тому, что сейчас чувствуешь</span></div>
-    <div class="hscroll">${FL.map(([id, l]) => `<button class="chip ${S.pFilter === id ? 'on' : ''}" data-act="pFilter" data-arg="${id}">${l}</button>`).join('')}</div>
-    <div class="bento">${list.map((p) => `<button class="pcard" data-act="practice" data-arg="${p.id}">${pracBadge(p.id)}<span class="tag">${p.dur}</span><span class="col g4"><b>${p.title}</b><span class="sub">${p.when}</span></span></button>`).join('')}</div>
-    <div class="col g10">
-      <div class="sect"><h2>Памятки</h2><span class="s13 muted">По минуте — чтобы понимать, что с тобой происходит</span></div>
-      ${LEARN.map((l) => `<button class="rowcard" data-act="learn" data-arg="${l.id}">${badge(l.badge, (c) => I.doc(c), true)}<span class="col g4" style="flex:1"><span class="meta"><span style="color:var(--p-mint)">${l.topic.toUpperCase()}</span> · 1 мин</span><span class="s15 b7">${l.title}</span><span class="s12 muted">${l.sub}</span></span>${I.chevR()}</button>`).join('')}
-    </div>
-    <p class="s12 muted lh px4">Мягкие практики для самостоятельной поддержки. Если становится хуже — остановись, это нормально.</p>
-  </div>`;
-}
+function vPractices(){const groups={calm:['sigh','ground','calm','worry'],sleep:['calm','pmr','dump'],relax:['calm','pmr'],self:['self','worry']};const FL=[['all','Все'],['calm','Успокоиться'],['sleep','Уснуть'],['relax','Расслабиться'],['self','Разобраться в себе'],['fav','Избранное']];const fav=S.prefs.favs||[];const list=PRACTICES.filter(p=>S.pFilter==='all'||(S.pFilter==='fav'?fav.includes(p.id):(groups[S.pFilter]||[]).includes(p.id)));return `<div class="col g20"><h1>Практики</h1><button class="rowcard v5learn" data-act="nav" data-arg="learnList">${badge('rose',I.doc)}<span class="col g4" style="flex:1"><small>ПОНЯТЬ СЕБЯ</small><b>Короткие памятки</b><span class="s12 muted">О тревоге, теле и терапии</span></span>${I.chevR()}</button><h2>Что тебе сейчас нужно?</h2><div class="row g8 wrap">${FL.map(([id,l])=>`<button class="chip ${S.pFilter===id?'on':''}" data-act="pFilter" data-arg="${id}">${l}</button>`).join('')}</div><h2>Библиотека практик</h2><div>${list.map(p=>`<div class="v5practice"><button class="rowcard" data-act="practice" data-arg="${p.id}">${pracBadge(p.id,true)}<span class="col g4" style="flex:1"><b>${p.title}</b><small class="muted">${p.when} · ${p.dur}</small></span></button><button class="v5fav" data-act="hFav" data-arg="${p.id}" aria-label="Избранное" aria-pressed="${fav.includes(p.id)}">${fav.includes(p.id)?'♥':'♡'}</button></div>`).join('')||'<p class="muted">Здесь появятся любимые практики.</p>'}</div></div>`;}
+function vLearnList(){return `<div class="col g12"><h1>Короткие памятки</h1>${LEARN.map(l=>`<button class="rowcard" data-act="learn" data-arg="${l.id}">${badge(l.badge,I.doc,true)}<span class="col g4" style="flex:1"><b>${l.title}</b><small class="muted">${l.sub} · 1 мин</small></span>${I.chevR()}</button>`).join('')}</div>`;}
+
 function vLearn() {
   const l = LEARN.find((x) => x.id === S.lid) || LEARN[0];
   return `<div class="col g20">
@@ -1267,7 +1186,7 @@ function vPrac() {
   </div>`;
 }
 function vWrite() {
-  const worry = S.wKind === 'worry', day = new Date().getHours() < 18 ? 'сегодня' : 'завтра';
+  const worry = S.wKind === 'worry', day = sameDay(worryDate(),new Date()) ? 'сегодня' : 'завтра';
   if (S.wDone) {
     return `<div class="col g16">
       <h1>${worry ? 'Мысль подождёт до ' + S.wTime : 'Всё записано'}</h1>
@@ -1298,30 +1217,9 @@ function vFeel() {
     ${S.feel === 'no' ? (S.prefs.contacts.length ? `<button class="btn btn-rose" data-act="writeContact" data-arg="0">${I.send('#0F0E12')}Написать ${esc(S.prefs.contacts[0].name)}</button>` : '') + '<button class="btn btn-out" data-act="nav" data-arg="sos">Телефоны поддержки</button>' : '<button class="btn btn-out" data-act="nav" data-arg="diary">Записать</button>'}
     <button class="btn btn-ghost" data-act="home">На главную</button></div>`;
 }
-function vMe() {
-  const cs = S.prefs.contacts, rt = S.prefs.remindTimes;
-  return `<div class="col g24">
-    <div class="row g12 px4">${LOTUS(36)}<h1>${esc(S.name.charAt(0).toUpperCase() + S.name.slice(1))}</h1></div>
-    ${weekCard()}
-    <div class="bento">
-      <button class="pcard" style="min-height:128px" data-act="nav" data-arg="contacts">${badge('rose', (c) => I.people(c))}<span class="col g4"><b>Близкие</b><span class="sub">${cs.length ? esc(cs.map((c) => c.name).join(', ')) : 'добавить'}</span></span></button>
-      <button class="pcard" style="min-height:128px" data-act="nav" data-arg="reminders">${badge('teal', (c) => I.clock(c))}<span class="col g4"><b>Напоминания</b><span class="sub">${rt.length ? rt.join(', ') : 'не выбраны'}</span></span></button>
-    </div>
-    ${(() => { const g = gadList()[0]; return `<button class="rowcard" data-act="nav" data-arg="gad">${badge('olive', (c) => I.chart(c), true)}<span class="col g4" style="flex:1"><span class="meta">7 вопросов · 1 мин</span><span class="s15 b7">Тест тревоги GAD-7</span><span class="s12 ${gadDue() && g ? '' : 'muted'}" ${gadDue() && g ? 'style="color:var(--p-mint)"' : ''}>${g ? (gadDue() ? 'Прошло 2 недели — можно пройти снова' : 'Последний: ' + g[1] + ' из 21, ' + gadBand(g[1])[0]) : 'Раз в две недели — чтобы видеть динамику'}</span></span>${I.chevR()}</button>`; })()}
-    <div class="datarow">
-      ${I.lock('#7B8FA1')}
-      <span class="col g4" style="flex:1"><span class="s14 b7">Записи — в твоём облаке Telegram</span><span class="s12 muted">Дневник, отметки и близкие хранятся только там. Мы их не видим</span></span>
-      <button class="linkbtn" data-act="wipe" style="color:var(--rose);min-height:44px;padding:0 10px;font-weight:600">Удалить</button>
-    </div>
-    ${YM_ID ? `<div class="datarow">
-      ${I.chart('#8A9273')}
-      <span class="col g4" style="flex:1"><span class="s14 b7">Анонимная статистика</span><span class="s12 muted lh">Только какие экраны открываются и сколько длится визит — чтобы делать «Рядом» удобнее. Без записей, настроения и имён</span></span>
-      <button class="toggle ${S.prefs.stats !== false ? 'on' : ''}" data-act="stats" role="switch" aria-checked="${S.prefs.stats !== false}" aria-label="Анонимная статистика"></button>
-    </div>` : ''}
-    ${FEEDBACK_URL ? `<button class="rowcard" data-act="feedback">${badge('mint', (c) => I.heart(c), true)}<span class="col g4" style="flex:1"><span class="s15 b7">Помочь проекту</span><span class="s12 muted">оставить контакты для короткого интервью — по желанию</span></span>${I.chevR()}</button>` : ''}
-    <p class="s12 muted lh px4">«Рядом» не заменяет психолога — он помогает между встречами. Если есть угроза жизни, звони 112.</p>
-  </div>`;
-}
+function vMe(){return `<div class="col g20"><div class="row g12">${LOTUS(48)}<div class="col g4"><h1>${esc(S.name)}</h1><span class="muted">Моё пространство</span></div></div><span class="meta">ПЕРСОНАЛИЗАЦИЯ</span>${[['homeEdit','Настроить главную'],['reminders','Напоминания'],['contacts','Близкие люди']].map(([id,t])=>`<button class="listrow" data-act="nav" data-arg="${id}">${t}${I.chevR()}</button>`).join('')}<span class="meta">ПРИВАТНОСТЬ</span><button class="listrow" data-act="nav" data-arg="privacy">Данные и конфиденциальность${I.chevR()}</button><span class="meta">О ПРИЛОЖЕНИИ</span><button class="listrow" data-act="rules">Правила использования${I.chevR()}</button><p class="s12 muted">«Рядом» не заменяет психолога или врача.</p></div>`;}
+function vPrivacy(){return `<div class="col g20"><h1>Данные и конфиденциальность</h1><p class="lh muted">Записи и настройки сохраняются в Telegram CloudStorage, а при недоступности — на устройстве. У приложения нет собственного сервера хранения записей.</p><button class="btn btn-out" data-act="rules">Подробнее</button><button class="btn btn-ghost" data-act="wipe">Удалить все данные</button></div>`;}
+
 function vGad() {
   const g = S.g, prev = gadList();
   if (g.i < 0) {
@@ -1366,18 +1264,12 @@ function vContacts() {
     </div>
   </div>`;
 }
-function vReminders() {
-  const times = [['10:00', 'утро'], ['15:00', 'день'], ['21:00', 'вечер']];
-  return `<div class="col g20">
-    <div class="col g8"><h1>Время для себя</h1><p class="s15 muted lh">Когда тебе удобно отмечать настроение? Откроется страница в браузере — там нажми «Добавить в календарь».</p></div>
-    <div class="row g8">${times.map(([t, l]) => `<button class="chip ${S.prefs.remindTimes.indexOf(t) >= 0 ? 'on' : ''}" data-act="remindTime" data-arg="${t}" style="flex:1;height:60px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2px"><span class="s15 b7">${t}</span><span style="font-size:11px;opacity:.8">${l}</span></button>`).join('')}</div>
-    <button class="btn ${S.prefs.remindTimes.length ? 'btn-gold' : 'btn-off'}" data-act="calendar" data-arg="checkin">Добавить в календарь</button>
-    <p class="s12 faint lh">В календаре событие называется «Рядом · минутка для себя» — без подробностей.</p>
-  </div>`;
-}
+function validTime(t){return /^([01]\d|2[0-3]):[0-5]\d$/.test(t);}
+function worryDate(){const d=new Date();const [h,m]=S.wTime.split(':').map(Number);d.setHours(h,m,0,0);if(d<=new Date())d.setDate(d.getDate()+1);return d;}
+function vReminders(){const times=S.prefs.remindTimes||[],rep=S.prefs.remindRepeat||'daily';return `<div class="col g20"><h1>Время для себя</h1><p class="muted lh">Выбери удобное время для отметки состояния.</p><div class="row g8 wrap">${times.map(t=>`<button class="chip on" data-act="remindTime" data-arg="${esc(t)}">${esc(t)} ×</button>`).join('')}</div><div class="row g8"><input class="inp" id="newTime" type="time" value="21:00" aria-label="Время напоминания"><button class="btn btn-out" data-act="addTime">Добавить</button></div><h2>Повторение</h2><div class="row g8 wrap">${[['daily','Каждый день'],['weekdays','По будням'],['once','Однократно']].map(([id,t])=>`<button class="chip ${rep===id?'on':''}" data-act="repeatTime" data-arg="${id}">${t}</button>`).join('')}</div><button class="btn btn-gold" data-act="calendar" data-arg="checkin">Добавить в календарь</button><p class="s12 muted lh">Откроется страница с выбором календаря. Удалять уже созданные события нужно в календаре телефона.</p></div>`;}
 
 /* ---------- рендер ---------- */
-const VIEWS = { gad: vGad, learn: vLearn, consent: vConsent, homeEdit: vHomeEdit, home: vHome, sos: vSos, checkin: vCheckin, progress: vProgress, diary: vDiary, summary: vSummary, practices: vPractices, breathe: vBreathe, sigh: vSigh, ground: vGround, prac: vPrac, write: vWrite, feel: vFeel, me: vMe, contacts: vContacts, reminders: vReminders, onb: vOnb };
+const VIEWS = { privacy:vPrivacy, learnList:vLearnList, gad: vGad, learn: vLearn, consent: vConsent, homeEdit: vHomeEdit, home: vHome, sos: vSos, checkin: vCheckin, progress: vProgress, diary: vDiary, summary: vSummary, practices: vPractices, breathe: vBreathe, sigh: vSigh, ground: vGround, prac: vPrac, write: vWrite, feel: vFeel, me: vMe, contacts: vContacts, reminders: vReminders, onb: vOnb };
 // «Добавить на экран телефона»: Telegram 8.0+, только внутри Telegram; если иконка уже есть — кнопку не показываем
 const canHomeScreen = () => tgAtLeast('8.0') && typeof tg.addToHomeScreen === 'function' && S.homeStatus !== 'added' && S.homeStatus !== 'unsupported';
 function vSplash() {
@@ -1409,7 +1301,7 @@ function render(top) {
     ${S.toast ? `<div class="toast" role="status">${esc(S.toast)}</div>` : ''}`;
   if (top) window.scrollTo(0, 0);
   if (keep) { const el = app.querySelector('[data-model="' + keep + '"]'); if (el) { el.focus(); try { const n = el.value.length; el.setSelectionRange(n, n); } catch (e) {} } }
-  syncBack(); hit(S.screen === 'onb' ? 'onb_' + S.onb : S.screen);
+  orbitUpdate(); syncBack(); hit(S.screen === 'onb' ? 'onb_' + S.onb : S.screen);
 }
 const SYNC_SCREENS = { home: 1, diary: 1, progress: 1, summary: 1, me: 1, checkin: 1 };
 function syncNote() {
@@ -1428,16 +1320,15 @@ function confirmBox(text, fn) { if (tg && tgAtLeast('6.2')) tg.showConfirm(text,
 
 /* ---------- действия ---------- */
 const ACT = {
+  orbitMove:n=>orbitRotate(+n), orbitSelect:i=>{orbitIndex=+i;orbitUpdate();}, orbitPick:i=>{if(Date.now()<swipeUntil)return;if(+i===orbitIndex)nav('checkin',+i);else{orbitIndex=+i;orbitUpdate();}},
+  v5Toggle:id=>{const h=S.prefs.v5Hidden||[];S.prefs.v5Hidden=h.includes(id)?h.filter(x=>x!==id):h.concat(id);savePrefs();render();},
+  addTime:()=>{const t=document.getElementById('newTime').value;const r=S.prefs.remindTimes;if(!validTime(t)||r.includes(t))return;if(r.length>=3)return toast('Можно выбрать до трёх напоминаний');r.push(t);r.sort();savePrefs();render();},
+  repeatTime:r=>{S.prefs.remindRepeat=r;savePrefs();render();},
   nav: (a, el) => nav(a, el.dataset.arg2 !== undefined && el.dataset.arg2 !== '' ? el.dataset.arg2 : undefined),
   tab: (a) => tab(a), back: () => back(),
   home: () => { S.screen = 'home'; S.stack = []; render(true); },
   retryLoad: () => retryLoad(true),
-  csToggle: () => { S.csOk = !S.csOk; haptic('select'); render(); },
-  csAgree: () => {
-    if (!S.csOk) { toast('Отметь галочку, если согласен(на)'); return; }
-    S.prefs.agreed = RULES_VER; S.prefs.agreedAt = new Date().toISOString().slice(0, 10); LS.set('agreed', String(RULES_VER)); savePrefs(); haptic('ok');
-    S.screen = S.prefs.onboarded ? 'home' : 'onb'; S.onb = 0; S.stack = []; render(true); ymInit();
-  },
+
   rules: () => { const u = new URL('rules.html', location.href).href; if (inTG) { try { tg.openLink(u); return; } catch (e) {} } window.open(u, '_blank'); },
   learn: (id) => { S.lid = id; nav('learn'); },
   gadGo: () => { S.g = { i: 0, a: [] }; haptic('select'); render(true); },
@@ -1487,19 +1378,19 @@ const ACT = {
   hAdd: (id) => { if (!WIDGETS[id]) return; S.prefs.home = homeList().concat([id]); if (id === 'favs' && !(S.prefs.favs || []).length) S.prefs.favs = ['sigh', 'ground']; savePrefs(); haptic('select'); render(); },
   hFav: (id) => { const f = S.prefs.favs || []; S.prefs.favs = f.indexOf(id) >= 0 ? f.filter((x) => x !== id) : f.concat([id]); savePrefs(); haptic('select'); render(); },
   hReset: () => { S.prefs.home = HOME_DEFAULT.slice(); savePrefs(); haptic('select'); render(); },
-  stats: () => { S.prefs.stats = S.prefs.stats === false; savePrefs(); haptic('select'); if (S.prefs.stats) ymInit(); render(); },
+
   feedback: () => { if (!FEEDBACK_URL) return; if (inTG) { try { tg.openLink(FEEDBACK_URL); return; } catch (e) {} } window.open(FEEDBACK_URL, '_blank'); },
   pFilter: (f) => { S.pFilter = f; haptic('select'); render(); },
   practice: (id) => { const p = PRACTICES.find((x) => x.id === id); nav(p.go[0], p.go[1]); },
   gNext: () => { if (S.gStep >= 4) nav('feel'); else { S.gStep++; haptic('select'); render(); } },
   pNext: () => { const pr = PRAC[S.pid]; if (S.pStep >= pr.steps.length - 1) nav('feel'); else { S.pStep++; haptic('select'); render(); } },
   wTime: (t) => { S.wTime = t; haptic('select'); render(); },
-  wSave: () => { if (!S.wDraft.trim()) return; const day = new Date().getHours() < 18 ? 'сегодня' : 'завтра'; addEntry(S.wKind, S.wKind === 'worry' ? 'Вернусь к этому ' + day + ' в ' + S.wTime + ':\n' + S.wDraft.trim() : S.wDraft.trim()); S.wDone = true; haptic('ok'); render(true); },
+  wSave: () => { if (!S.wDraft.trim()) return; const day = sameDay(worryDate(),new Date()) ? 'сегодня' : 'завтра'; addEntry(S.wKind, S.wKind === 'worry' ? 'Вернусь к этому ' + day + ' в ' + S.wTime + ':\n' + S.wDraft.trim() : S.wDraft.trim()); S.wDate=worryDate().getTime(); S.wDone = true; haptic('ok'); render(true); },
   feel: (v) => { S.feel = v; if (S.lastPractice) { S.feels.unshift({ t: Date.now(), p: S.lastPractice, v: v }); saveFeels(); } render(true); },
   remindTime: (t) => { const r = S.prefs.remindTimes; S.prefs.remindTimes = r.indexOf(t) >= 0 ? r.filter((x) => x !== t) : r.concat([t]); savePrefs(); haptic('select'); render(); },
   calendar: (kind) => {
     if (kind === 'checkin' && !S.prefs.remindTimes.length) { toast('Сначала выбери время — хотя бы одно'); return; }
-    const u = new URL('remind.html', location.href); u.searchParams.set('k', kind); u.searchParams.set('t', kind === 'worry' ? S.wTime : S.prefs.remindTimes.join(','));
+    const u = new URL('remind.html', location.href); u.searchParams.set('k', kind); u.searchParams.set('t', kind === 'worry' ? S.wTime : S.prefs.remindTimes.join(',')); u.searchParams.set('r',kind==='worry'?'once':S.prefs.remindRepeat||'daily'); if(kind==='worry'){const d=S.wDate?new Date(S.wDate):worryDate();u.searchParams.set('date',d.getFullYear()+'-'+pad(d.getMonth()+1)+'-'+pad(d.getDate()));}
     if (inTG) { try { tg.openLink(u.href); return; } catch (e) {} } window.open(u.href, '_blank');
   },
   wipe: () => S.loadFailed ? toast('Сначала дождёмся, пока подтянутся прошлые записи, — иначе удалится не всё') : confirmBox('Удалить все записи, отметки и близких? Это нельзя отменить.', () => {
@@ -1518,7 +1409,7 @@ function advanceQ(a) {
 document.addEventListener('click', (e) => { const el = e.target.closest('[data-act]'); if (!el) return; const fn = ACT[el.dataset.act]; if (fn) { e.preventDefault(); fn(el.dataset.arg, el); } });
 document.addEventListener('input', (e) => {
   const m = e.target.dataset && e.target.dataset.model; if (!m) return;
-  S[m] = e.target.value;
+  S[m] = e.target.value; if(m==='diarySearch'){render();return;}
   const b = e.target.dataset.btn && document.getElementById(e.target.dataset.btn);
   if (b) { const has = e.target.value.trim().length > 0; b.classList.toggle('btn-gold', has); b.classList.toggle('btn-off', !has); }
 });

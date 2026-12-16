@@ -1,95 +1,75 @@
 <!doctype html>
-<html lang="ru">
-<head>
-<meta charset="utf-8">
-<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<meta name="color-scheme" content="dark">
-<title>Рядом — напоминание</title>
+<html lang="ru"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"><meta name="color-scheme" content="dark"><meta name="referrer" content="no-referrer"><title>Рядом — напоминание</title>
 <style>
-  html,body{margin:0;min-height:100%;background:#0F0E12;color:#E8DCC8;font-family:Manrope,system-ui,-apple-system,sans-serif}
-  main{max-width:440px;margin:0 auto;padding:48px 24px;display:flex;flex-direction:column;gap:16px;min-height:100vh;box-sizing:border-box;justify-content:center}
-  h1{margin:0;font-size:27px;line-height:1.25}
-  p{margin:0;font-size:16px;line-height:1.55;color:#D9CDB9}
-  .when{font-size:15px;color:#C9A876;font-weight:700}
-  a.btn{display:flex;align-items:center;justify-content:center;min-height:58px;padding:0 20px;border-radius:29px;font-size:17px;font-weight:700;text-decoration:none;text-align:center}
-  .gold{background:#C9A876;color:#0F0E12}
-  .out{border:1px solid #4A4252;color:#E8DCC8}
-  .small{font-size:13px;color:#8F8678;line-height:1.5}
-</style>
-</head>
-<body>
-<main>
-  <h1 id="title">Напоминание</h1>
-  <p id="text"></p>
-  <div class="when" id="when"></div>
-  <a class="btn gold" id="ics" href="#">Добавить в календарь телефона</a>
-  <div id="google"></div>
-  <p class="small">В календаре событие будет называться «Рядом · минутка для себя» — без подробностей. Удалить его можно в любой момент.</p>
-</main>
-<script>
-(function () {
-  var q = new URLSearchParams(location.search);
-  var kind = q.get('k') === 'worry' ? 'worry' : 'checkin';
-  var pad = function (n) { return (n < 10 ? '0' : '') + n; };
-  var okTime = function (t) { return /^(10|15|18|19|20|21):00$/.test(t); };
-  var stamp = function (d) { return d.getFullYear() + pad(d.getMonth() + 1) + pad(d.getDate()) + 'T' + pad(d.getHours()) + pad(d.getMinutes()) + '00'; };
-  var now = new Date();
-  var events = [];
-
-  if (kind === 'worry') {
-    var t = okTime(q.get('t') || '') ? q.get('t') : '19:00';
-    var d = new Date(); d.setHours(parseInt(t, 10), 0, 0, 0);
-    if (d <= now) d.setDate(d.getDate() + 1);
-    events.push({ start: d, mins: 15, rrule: '', desc: 'Вернись к мысли, которую ты отложил(а). 15 минут — и отпусти её до завтра. Открой «Рядом» в Telegram.' });
-    document.getElementById('title').textContent = 'Время вернуться к мысли';
-    document.getElementById('text').textContent = 'Поставим напоминание, чтобы мысль не крутилась весь день: у неё теперь есть своё время.';
-    document.getElementById('when').textContent = (d.getDate() === now.getDate() ? 'Сегодня' : 'Завтра') + ' в ' + t + ' · 15 минут';
-  } else {
-    var times = (q.get('t') || '21:00').split(',').filter(okTime).slice(0, 3);
-    if (!times.length) times = ['21:00'];
-    times.forEach(function (tm) {
-      var s = new Date(); s.setHours(parseInt(tm, 10), 0, 0, 0);
-      if (s <= now) s.setDate(s.getDate() + 1);
-      events.push({ start: s, mins: 5, rrule: 'FREQ=DAILY', desc: 'Как ты сейчас? Открой «Рядом» в Telegram и пройди чек-ин — это минута.' });
-    });
-    document.getElementById('title').textContent = 'Чек-ин каждый день';
-    document.getElementById('text').textContent = 'Календарь будет тихо напоминать отметить, как ты. Так проще замечать, когда становится тяжелее.';
-    document.getElementById('when').textContent = 'Каждый день в ' + times.join(', ');
+:root{color-scheme:dark;--bg:#111015;--panel:#1D1C23;--mint:#D1F8C5;--pink:#D5B6B7;--light:#E8DFCE;--muted:#AAA4A5}*{box-sizing:border-box}html,body{margin:0;min-height:100%;background:var(--bg);color:var(--light);font:500 15px/1.5 Manrope,system-ui,-apple-system,sans-serif}main{max-width:460px;margin:0 auto;padding:24px 20px calc(38px + env(safe-area-inset-bottom));display:flex;flex-direction:column;gap:18px}h1{font-size:30px;line-height:1.13;letter-spacing:-.8px;margin:0}h2{font-size:18px;margin:0}p{margin:0;color:var(--muted);line-height:1.6}.brand{font-size:13px;font-weight:700;color:var(--mint)}.art{height:94px;width:94px;align-self:center;display:grid;place-items:center;background:radial-gradient(circle,#D1F8C526,transparent 68%);border:1px solid #D1F8C535;border-radius:50%;position:relative}.art:before{content:'';position:absolute;border:1px solid #D1F8C55A;border-radius:50%;width:112%;height:44%;transform:rotate(-25deg)}.art svg{width:53px;color:var(--mint)}.panel{background:var(--panel);border:1px solid #ffffff0a;border-radius:24px;padding:17px;display:flex;flex-direction:column;gap:10px}.when{font-size:19px;font-weight:700;color:var(--mint)}.btn{min-height:52px;padding:13px 15px;display:flex;align-items:center;justify-content:center;text-align:center;border-radius:18px;font:700 15px/1.3 inherit;font-family:inherit;font-weight:700;font-size:15px;text-decoration:none;cursor:pointer;width:100%;border:1px solid #514D58;background:none;color:var(--light)}.primary{background:var(--mint);color:#203B35;border-color:var(--mint)}.small{font-size:12px;color:var(--muted)}.calendar-links{display:grid;gap:9px}.note{font-size:13px;padding:13px 15px;border-radius:15px;background:#30262D;color:#E5C3C5}details{border-top:1px solid #ffffff15;padding:14px 0}summary{cursor:pointer;color:var(--light);font-weight:700}details p{font-size:13px;margin:9px 0}details ol{padding-left:22px;font-size:13px;color:var(--muted)}li{margin:6px 0}.status{font-size:13px;line-height:1.5;color:var(--mint);min-height:0}.status:empty{display:none}.hidden,[hidden]{display:none!important}.btn:focus-visible,summary:focus-visible{outline:2px solid var(--mint);outline-offset:3px}.foot{border-top:1px solid #ffffff15;padding-top:13px}a{color:var(--mint)}.neutral{background:transparent;color:var(--light)}
+</style></head><body><main>
+<div class="brand">✦ Рядом</div>
+<div class="art" aria-hidden="true"><svg viewBox="0 0 64 64" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><circle cx="32" cy="32" r="24"/><path d="M32 17v16l10 6"/><path d="M32 5v4M32 55v4"/></svg></div>
+<div><h1 id="title">Время для себя</h1><p id="intro" style="margin-top:8px">Открой календарь и подтверди добавление.</p></div>
+<section class="panel" id="selection" hidden><span class="small" id="repeat"></span><div class="when" id="when"></div><p class="small" id="zone"></p></section>
+<div id="error" class="note" role="alert" hidden></div>
+<div id="calendar-actions" class="panel" hidden>
+<h2>Куда добавить?</h2>
+<button class="btn primary" id="share" hidden>Открыть файл через «Поделиться»</button>
+<a class="btn" id="download" download="ryadom.ics">Скачать файл календаря (.ics)</a>
+<div id="google" class="calendar-links"></div>
+<p id="status" class="status" role="status" aria-live="polite"></p>
+<details id="instructions"><summary>Не получается добавить?</summary><div id="ios-help"><p><b>На iPhone:</b> открой эту страницу именно в Safari, а не во встроенном браузере Telegram.</p><ol><li>Скопируй адрес страницы и вставь его в Safari.</li><li>Нажми «Скачать файл календаря» или «Поделиться», если такая кнопка доступна.</li><li>Если iOS не предлагает импортировать событие напрямую, открой полученный .ics как вложение в приложении «Почта» и добавь событие оттуда, либо создай событие вручную на указанное время.</li></ol></div><div id="android-help"><p><b>На Android:</b> открой страницу в Chrome. Используй ссылку Google Календаря или открой скачанный .ics совместимым календарём. Если телефон не предлагает импорт, создай событие через Google Календарь вручную.</p></div><button class="btn neutral" id="copy">Скопировать адрес страницы</button><input id="copy-fallback" readonly hidden style="width:100%;background:#111015;border:1px solid #57535E;border-radius:10px;padding:10px;color:#E8DFCE;margin-top:8px" aria-label="Адрес страницы"></details>
+</div>
+<p class="small foot" id="foot" hidden>Событие называется «Рядом · минутка для себя». Проверь выбранные время, повторение и уведомление при сохранении: не все календари импортируют повторение и сигнал одинаково. Добавление и удаление события выполняется в календаре телефона.</p>
+<noscript><p class="note">Для создания календарного файла включи JavaScript или выбери время вручную в календаре.</p></noscript>
+</main><script>
+/* No server: construct a calendar event on the user's device. */
+const CalendarV5 = (()=>{
+  const validTime=t=>typeof t==='string'&&/^([01]\d|2[0-3]):[0-5]\d$/.test(t);
+  const pad=n=>String(n).padStart(2,'0');
+  const dateKey=d=>`${d.getFullYear()}-${pad(d.getMonth()+1)}-${pad(d.getDate())}`;
+  const stamp=d=>`${d.getFullYear()}${pad(d.getMonth()+1)}${pad(d.getDate())}T${pad(d.getHours())}${pad(d.getMinutes())}${pad(d.getSeconds())}`;
+  const utc=d=>`${d.getUTCFullYear()}${pad(d.getUTCMonth()+1)}${pad(d.getUTCDate())}T${pad(d.getUTCHours())}${pad(d.getUTCMinutes())}${pad(d.getUTCSeconds())}Z`;
+  const dateOnly=s=>{if(!/^\d{4}-\d{2}-\d{2}$/.test(s||''))return null;const [y,m,d]=s.split('-').map(Number);const result=new Date(y,m-1,d);return dateKey(result)===s?result:null;};
+  const applyTime=(date,t)=>{const [h,m]=t.split(':').map(Number),d=new Date(date);d.setHours(h,m,0,0);return d;};
+  function nextStart(t,repeat,now){let d=applyTime(now,t);if(d<=now){d.setDate(d.getDate()+1);d=applyTime(d,t);}if(repeat==='weekdays'){while(d.getDay()===0||d.getDay()===6){d.setDate(d.getDate()+1);d=applyTime(d,t);}}return d;}
+  function build(query,now=new Date()){
+    const q=query instanceof URLSearchParams?query:new URLSearchParams(query),kind=q.get('k')==='worry'?'worry':'checkin';
+    const repeat=kind==='worry'?'once':(['daily','weekdays','once'].includes(q.get('r'))?q.get('r'):'daily');
+    const times=[...new Set((q.get('t')||'').split(',').filter(validTime))].sort().slice(0,kind==='worry'?1:3);
+    if(!times.length) return {kind,repeat,events:[],error:'Время не выбрано. Вернись в «Рядом» и выбери напоминание.'};
+    const fixed=kind==='worry'&&q.has('date')?dateOnly(q.get('date')):null;
+    if(kind==='worry'&&q.has('date')&&!fixed)return {kind,repeat,events:[],error:'Дата напоминания некорректна. Выбери время заново в приложении.'};
+    const events=times.map(t=>{const start=fixed?applyTime(fixed,t):nextStart(t,repeat,now);return {start,end:new Date(start.getTime()+(kind==='worry'?15:5)*60000),time:t,rrule:repeat==='daily'?'FREQ=DAILY':repeat==='weekdays'?'FREQ=WEEKLY;BYDAY=MO,TU,WE,TH,FR':'',title:'Рядом · минутка для себя',description:'Открой «Рядом» в Telegram, когда будет удобно.'};});
+    if(events.some(e=>e.start<=now))return {kind,repeat,events:[],error:'Это время уже прошло. Вернись в «Рядом» и выбери новое время.',expired:true,times};
+    return {kind,repeat,events,times};
   }
-
-  // .ics for Apple / Android calendars (floating local time + alert at start)
-  var lines = ['BEGIN:VCALENDAR', 'VERSION:2.0', 'PRODID:-//Ryadom//RU', 'CALSCALE:GREGORIAN', 'METHOD:PUBLISH'];
-  events.forEach(function (e, i) {
-    var end = new Date(e.start.getTime() + e.mins * 60000);
-    lines.push('BEGIN:VEVENT', 'UID:ryadom-' + kind + '-' + stamp(e.start) + '-' + i + '@ryadom', 'DTSTAMP:' + stamp(now),
-      'DTSTART:' + stamp(e.start), 'DTEND:' + stamp(end), 'SUMMARY:Рядом · минутка для себя', 'DESCRIPTION:' + e.desc);
-    if (e.rrule) lines.push('RRULE:' + e.rrule);
-    lines.push('BEGIN:VALARM', 'ACTION:DISPLAY', 'DESCRIPTION:Рядом · минутка для себя', 'TRIGGER:PT0M', 'END:VALARM', 'END:VEVENT');
-  });
-  lines.push('END:VCALENDAR');
-  var ics = lines.join('\r\n');
-  var isIOS = /iPad|iPhone|iPod/.test(navigator.userAgent) || (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1);
-  var a = document.getElementById('ics');
-  if (isIOS) {
-    a.href = 'data:text/calendar;charset=utf-8,' + encodeURIComponent(ics);
-  } else {
-    a.href = URL.createObjectURL(new Blob([ics], { type: 'text/calendar;charset=utf-8' }));
-    a.download = 'ryadom.ics';
+  const escapeIcs=s=>String(s).replace(/\\/g,'\\\\').replace(/\r\n|\r|\n/g,'\\n').replace(/;/g,'\\;').replace(/,/g,'\\,');
+  // RFC 5545 content line folding: limit physical lines to 75 UTF-8 octets.
+  function fold(line){const enc=new TextEncoder();let out=[],cur='',len=0;for(const ch of line){const n=enc.encode(ch).length;if(len+n>75){out.push(cur);cur=' ';len=1;}cur+=ch;len+=n;}out.push(cur);return out.join('\r\n');}
+  function ics(events,now=new Date(),idFactory=()=>globalThis.crypto?.randomUUID?.()||`${Date.now()}-${Math.random().toString(36).slice(2)}`){
+    const lines=['BEGIN:VCALENDAR','VERSION:2.0','PRODID:-//Ryadom//Calendar V5//RU','CALSCALE:GREGORIAN','METHOD:PUBLISH'];
+    events.forEach(e=>{lines.push('BEGIN:VEVENT','UID:'+idFactory()+'@ryadom','DTSTAMP:'+utc(now),'DTSTART:'+stamp(e.start),'DTEND:'+stamp(e.end),'SUMMARY:'+escapeIcs(e.title),'DESCRIPTION:'+escapeIcs(e.description));if(e.rrule)lines.push('RRULE:'+e.rrule);lines.push('BEGIN:VALARM','ACTION:DISPLAY','DESCRIPTION:'+escapeIcs(e.title),'TRIGGER:PT0M','END:VALARM','END:VEVENT');});
+    lines.push('END:VCALENDAR');return lines.map(fold).join('\r\n')+'\r\n';
   }
-
-  // Google Calendar: one link per event
-  var g = document.getElementById('google');
-  events.forEach(function (e) {
-    var end = new Date(e.start.getTime() + e.mins * 60000);
-    var u = 'https://calendar.google.com/calendar/render?action=TEMPLATE&text=' + encodeURIComponent('Рядом · минутка для себя') +
-      '&dates=' + stamp(e.start) + '/' + stamp(end) + '&details=' + encodeURIComponent(e.desc) +
-      (e.rrule ? '&recur=' + encodeURIComponent('RRULE:' + e.rrule) : '');
-    var b = document.createElement('a');
-    b.className = 'btn out'; b.href = u; b.style.marginTop = '10px';
-    b.textContent = 'Google Календарь' + (events.length > 1 ? ' · ' + pad(e.start.getHours()) + ':00' : '');
-    g.appendChild(b);
-  });
+  function google(e,tz){const u=new URL('https://calendar.google.com/calendar/render');u.searchParams.set('action','TEMPLATE');u.searchParams.set('text',e.title);u.searchParams.set('dates',stamp(e.start)+'/'+stamp(e.end));u.searchParams.set('details',e.description);if(tz)u.searchParams.set('ctz',tz);if(e.rrule)u.searchParams.set('recur','RRULE:'+e.rrule);return u.href;}
+  return {build,ics,google,stamp,utc,fold,dateKey};
 })();
-</script>
-</body>
-</html>
+
+(function(){
+ const $=id=>document.getElementById(id), q=new URLSearchParams(location.search), cfg=CalendarV5.build(q), isIOS=/iPad|iPhone|iPod/.test(navigator.userAgent)||(navigator.platform==='MacIntel'&&navigator.maxTouchPoints>1);
+ function status(s){$('status').textContent=s;}
+ if(cfg.error){$('error').textContent=cfg.error;$('error').hidden=false;return;}
+ $('title').textContent=cfg.kind==='worry'?'Время вернуться к мысли':'Время для себя';
+ $('intro').textContent=cfg.kind==='worry'?'Оставь для этой мысли отдельное время.':'Небольшое ежедневное или разовое напоминание отметить своё состояние.';
+ $('repeat').textContent={daily:'Каждый день',weekdays:'По будням',once:'Однократно'}[cfg.repeat];
+ const fmt=d=>d.toLocaleDateString('ru-RU',{day:'numeric',month:'long'});
+ $('when').textContent=cfg.repeat==='once'?cfg.events.map(e=>fmt(e.start)+' · '+e.time).join(' / '):cfg.events.map(e=>e.time).join(', ');
+ let tz='';try{tz=Intl.DateTimeFormat().resolvedOptions().timeZone||'';}catch(e){}
+ $('zone').textContent=tz?'Часовой пояс телефона: '+tz.replaceAll('_',' '):'Местное время телефона';
+ $('selection').hidden=false;$('calendar-actions').hidden=false;$('foot').hidden=false;
+ const data=CalendarV5.ics(cfg.events), file=new Blob([data],{type:'text/calendar;charset=utf-8'}), url=URL.createObjectURL(file);
+ $('download').href=url;
+ $('download').addEventListener('click',()=>{status('Файл подготовлен. Открой его в календаре. Если ничего не происходит, смотри подсказку ниже.');});
+ let shareFile=null;try{shareFile=new File([data],'ryadom.ics',{type:'text/calendar'});if(typeof navigator.share==='function'&&typeof navigator.canShare==='function'&&navigator.canShare({files:[shareFile]})){$('share').hidden=false;$('share').addEventListener('click',async()=>{try{await navigator.share({files:[shareFile]});status('Проверь, что событие сохранено в календаре.');}catch(e){if(e.name!=='AbortError')status('Не получилось открыть файл. Попробуй скачать .ics или использовать Google Календарь.');}});}}catch(e){}
+ if(isIOS){$('download').textContent='Apple Calendar — скачать .ics';$('instructions').open=true;}
+ cfg.events.forEach(e=>{const a=document.createElement('a');a.className='btn';a.href=CalendarV5.google(e,tz);a.textContent='Google Календарь'+(cfg.events.length>1?' · '+e.time:'');a.target='_blank';a.rel='noopener noreferrer';$('google').appendChild(a);});
+ $('copy').addEventListener('click',async()=>{try{await navigator.clipboard.writeText(location.href);status('Адрес скопирован. Вставь его в Safari или Chrome.');}catch(e){const input=$('copy-fallback');input.hidden=false;input.value=location.href;input.focus();input.select();status('Выдели и скопируй адрес вручную.');}});
+})();
+</script></body></html>
