@@ -1235,7 +1235,7 @@ function vFeel() {
     <button class="btn btn-ghost" data-act="home">На главную</button></div>`;
 }
 function vMe(){return `<div class="col g20"><div class="row g12">${LOTUS(48)}<div class="col g4"><h1>${esc(S.name)}</h1><span class="muted">Моё пространство</span></div></div><span class="meta">ПЕРСОНАЛИЗАЦИЯ</span>${[['homeEdit','Настроить главную'],['reminders','Напоминания'],['contacts','Близкие люди']].map(([id,t])=>`<button class="listrow" data-act="nav" data-arg="${id}">${t}${I.chevR()}</button>`).join('')}<span class="meta">ПРИВАТНОСТЬ</span><button class="listrow" data-act="nav" data-arg="privacy">Данные и конфиденциальность${I.chevR()}</button><span class="meta">О ПРИЛОЖЕНИИ</span><button class="listrow" data-act="rules">Правила использования${I.chevR()}</button><p class="s12 muted">«Рядом» не заменяет психолога или врача.</p></div>`;}
-function vPrivacy(){return `<div class="col g8"><h2>Статистика использования</h2><p class="muted">По желанию: случайный идентификатор браузера, сессии, общие события и канал перехода. Без содержимого записей, эмоций, Telegram ID и сведений об устройстве. Отключение прекращает отправку и удаляет локальный идентификатор, но не удаляет ранее отправленные события.</p><button class="btn btn-ghost" data-act="analyticsToggle">${RA.enabled()?"Отключить статистику":"Разрешить статистику"}</button></div><div class="col g20"><h1>Данные и конфиденциальность</h1><p class="lh muted">Записи и настройки сохраняются в Telegram CloudStorage, а при недоступности — на устройстве. У приложения нет собственного сервера хранения записей.</p><button class="btn btn-out" data-act="rules">Подробнее</button><button class="btn btn-ghost" data-act="wipe">Удалить все данные</button></div>`;}
+function vPrivacy(){return `<div class="col g8"><h2>Статистика использования</h2><p class="muted">В тестовой версии статистика включена по умолчанию: случайный идентификатор браузера, сессии, общие события и канал перехода. Можно отключить её в любой момент. Без содержимого записей, эмоций, Telegram ID и сведений об устройстве. Отключение прекращает отправку и удаляет локальный идентификатор, но не удаляет ранее отправленные события.</p><button class="btn btn-ghost" data-act="analyticsToggle">${RA.enabled()?"Отключить статистику":"Разрешить статистику"}</button><p class="s12 muted">Подключение: ${esc(RA.status())}</p><button class="btn btn-ghost" data-act="analyticsCheck">Проверить подключение</button></div><div class="col g20"><h1>Данные и конфиденциальность</h1><p class="lh muted">Записи и настройки сохраняются в Telegram CloudStorage, а при недоступности — на устройстве. У приложения нет собственного сервера хранения записей.</p><button class="btn btn-out" data-act="rules">Подробнее</button><button class="btn btn-ghost" data-act="wipe">Удалить все данные</button></div>`;}
 
 function vGad() {
   const g = S.g, prev = gadList();
@@ -1339,25 +1339,27 @@ function confirmBox(text, fn) { if (tg && tgAtLeast('6.2')) tg.showConfirm(text,
 
 const RA = (()=>{
  const key='ryadom_analytics_choice', idkey='ryadom_analytics_random';
- let enabled=false, visitor='', session='', started=false, last=0;
+ let enabled=false, visitor='', session='', started=false, last=0, status='Пока нет отправленных событий';
+ function uuid(){if(typeof crypto.randomUUID==='function')return crypto.randomUUID();const b=crypto.getRandomValues(new Uint8Array(16));b[6]=(b[6]&15)|64;b[8]=(b[8]&63)|128;const h=Array.from(b,x=>x.toString(16).padStart(2,'0')).join('');return h.slice(0,8)+'-'+h.slice(8,12)+'-'+h.slice(12,16)+'-'+h.slice(16,20)+'-'+h.slice(20);}
  const sources=['direct','telegram','instagram','instagram_stories','instagram_reels','telegram_channel','university','referral','qr','vk','other'];
  const campaigns=['launch','test','organic','partner','other'];
  const param=new URLSearchParams(location.search);
  const tag=String(window.Telegram?.WebApp?.initDataUnsafe?.start_param||param.get('tgWebAppStartParam')||'').split('--');
  const source=sources.includes(tag[0])?tag[0]:(window.Telegram?.WebApp?.initData?'telegram':'direct');
  const campaign=campaigns.includes(tag[1])?tag[1]:'organic';
- function send(event_name){if(!enabled||!session)return;fetch('https://silent-night-d0ab.alyona-ahapkina.workers.dev/event',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({visitor_id:visitor,session_id:session,event_name,source,campaign}),keepalive:true,credentials:'omit',referrerPolicy:'no-referrer'}).catch(()=>{});}
- function start(){if(!enabled||document.hidden)return;const now=Date.now();if(!session||now-last>1800000){session=crypto.randomUUID();send(started?'app_return':'app_open');started=true;}last=now;}
+ function send(event_name){if(!enabled||!session)return;fetch('https://silent-night-d0ab.alyona-ahapkina.workers.dev/event',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({visitor_id:visitor,session_id:session,event_name,source,campaign}),keepalive:true,credentials:'omit',referrerPolicy:'no-referrer'}).then(r=>{status=r.ok?'Событие принято сервером':'Ошибка сервера HTTP '+r.status;}).catch(()=>{status='Ошибка сети или CORS';});}
+ function start(){if(!enabled||document.hidden)return;const now=Date.now();if(!session||now-last>1800000){session=uuid();send(started?'app_return':'app_open');started=true;}last=now;}
  function event(name){if(!enabled)return;start();send(name);}
- function set(value){try{localStorage.setItem(key,value?'yes':'no');if(!value){enabled=false;session='';visitor='';localStorage.removeItem(idkey);return;}visitor=localStorage.getItem(idkey)||crypto.randomUUID();localStorage.setItem(idkey,visitor);enabled=true;start();}catch{enabled=false;}}
- try{if(localStorage.getItem(key)==='yes')set(true);}catch{}
+ function set(value){enabled=!!value;try{localStorage.setItem(key,value?'yes':'no');}catch{}if(!value){session='';visitor='';status='Статистика отключена';try{localStorage.removeItem(idkey);}catch{}return;}try{visitor=localStorage.getItem(idkey)||uuid();localStorage.setItem(idkey,visitor);}catch{visitor=uuid();}start();}
+ let choice=null;try{choice=localStorage.getItem(key);}catch{}set(choice!=='no');
  document.addEventListener('visibilitychange',()=>{if(document.hidden){send('session_end');}else start();});
  setInterval(()=>{if(enabled&&!document.hidden){start();send('session_ping');}},30000);
  window.addEventListener('error',()=>event('app_error'));
- return {event,set,enabled:()=>enabled};
+ return {event,set,enabled:()=>enabled,status:()=>status};
 })();
 
 const ACT = {
+  analyticsCheck:()=>{RA.event('session_ping');setTimeout(()=>{if(S.screen==='privacy')render();},1500);},
   analyticsToggle:()=>{RA.set(!RA.enabled());render();},
   orbitMove:n=>orbitRotate(+n), orbitSelect:i=>{orbitIndex=+i;orbitUpdate();}, orbitPick:i=>{if(Date.now()<swipeUntil)return;if(+i===orbitIndex)nav('checkin',+i);else{orbitIndex=+i;orbitUpdate();}},
   homeWidgetToggle:id=>{if(!Object.hasOwn(HOME_EXTRAS,id)&&!PRACTICES.some(p=>'p:'+p.id===id))return;const ids=homeExtras();S.prefs.v6Widgets=ids.includes(id)?ids.filter(x=>x!==id):ids.concat(id);savePrefs();haptic('select');render();},
