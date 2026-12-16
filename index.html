@@ -297,6 +297,13 @@ h2{font-size:19px;font-weight:700}
 @media (prefers-reduced-motion: reduce){*{animation:none!important}.calm-out,.sg2,.sg3{opacity:0!important}}
 /* Redesign v5 */
 .v5mood{padding:18px 13px;border-radius:26px;background:radial-gradient(ellipse at 50% 45%,#292d2e,#1a191f 65%);overflow:hidden}.v5orbit{height:210px;position:relative;touch-action:pan-y;user-select:none;overflow:hidden}.v5orbits{position:absolute;inset:0;width:100%;height:100%;pointer-events:none}.v5blob{position:absolute;top:50%;left:50%;width:145px;height:145px;border:0;background:none;padding:0;transition:transform .35s cubic-bezier(.2,.8,.2,1),opacity .35s}.v5blob svg{width:100%;filter:drop-shadow(0 6px 12px #0005)}.v5arrow{position:absolute;top:48%;z-index:6;border:0;border-radius:20px;background:#14131888;color:var(--light);width:32px;height:38px;font-size:26px}.v5arrow.left{left:0}.v5arrow.right{right:0}.v5emotion{text-align:center;font-size:24px;font-weight:800}.v5hint{text-align:center;font-size:13px;color:var(--muted);margin:5px 0}.v5dots{display:flex;justify-content:center;gap:8px;margin:12px 0}.v5dots button{border:0;border-radius:10px;width:9px;height:9px;background:#55515a;padding:0}.v5dots button.on{width:22px;background:var(--p-mint)}.v5info{border-top:1px solid var(--line);padding-top:13px;font-size:12px;line-height:1.55;color:var(--muted)}.v5days{display:grid;grid-template-columns:repeat(7,1fr);width:100%;text-align:center;font-size:11px;color:var(--muted)}.v5metrics{display:grid;grid-template-columns:1fr 1.15fr 1fr;width:100%;gap:8px;border-top:1px solid var(--line);padding-top:12px}.v5metrics b,.v5metrics small{display:block}.v5metrics b{font-size:13px}.v5metrics small{font-size:10px;color:var(--muted)}.v5practice{display:flex;align-items:center;border-bottom:1px solid var(--line)}.v5practice .rowcard{background:none;padding:14px 0;flex:1;min-width:0}.v5fav{background:none;border:0;color:var(--p-mint);font-size:25px;min-width:44px;min-height:44px}.v5learn{background:linear-gradient(120deg,#302b32,#20242b)}.tab-sos span.c::after{animation:none}@media(prefers-reduced-motion:reduce){.v5blob{transition:none}}
+
+/* Personal home widgets */
+.home-widget-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}
+.home-widget{position:relative;display:flex;flex-direction:column;align-items:flex-start;justify-content:space-between;gap:12px;min-height:144px;border:0;border-radius:24px;padding:15px;text-align:left;color:#17151a;background:var(--p-mint);overflow:hidden;width:100%}
+.home-widget.rose{background:var(--rose)}.home-widget.olive{background:#a6ae91}.home-widget.blue{background:#a9c5d0}
+.home-widget b{font-size:16px;line-height:1.25;overflow-wrap:anywhere}.home-widget small{font-size:12px;line-height:1.3;color:#33343a}.home-widget-top{display:flex;align-items:center;justify-content:space-between;width:100%;gap:8px}.home-widget-icon{display:grid;place-items:center;width:40px;height:40px;border-radius:14px;background:#ffffff55}.home-widget .badge{background:#ffffff55!important;color:#17151a!important}.home-widget .badge svg{stroke:#17151a}.home-widget-add{background:transparent;border:1px dashed var(--line);color:var(--light);min-height:100px;justify-content:center;align-items:center;text-align:center}.home-widget-add small{color:var(--muted)}
+.home-choice{display:flex;align-items:center;gap:12px;padding:12px;border:1px solid var(--line);background:var(--surf);border-radius:20px;text-align:left;color:var(--light);width:100%}.home-choice.selected{border-color:var(--p-mint)}.home-choice-text{flex:1;min-width:0;display:flex;flex-direction:column;gap:4px}.home-choice-text b{font-size:15px;line-height:1.3}.home-choice-text small{color:var(--muted);font-size:12px}.home-choice-mark{display:grid;place-items:center;width:30px;height:30px;border-radius:50%;border:1px solid var(--line);flex-shrink:0;font-size:20px}.selected .home-choice-mark{background:var(--p-mint);color:var(--night);border-color:transparent}.home-edit-preview{padding:14px;background:var(--surf);border-radius:24px}.home-edit-btn{display:flex;gap:7px;align-items:center;border:1px solid var(--line);background:var(--surf);color:var(--light);border-radius:20px;padding:10px 12px;font-size:12px;font-weight:600;flex-shrink:0}.home-widget-section{display:flex;flex-direction:column;gap:12px}.home-widget-section h2{margin:0}.home-widget-order{display:flex;align-items:center;gap:8px;padding:10px 0}.home-widget-order b{flex:1;min-width:0;font-size:14px}.home-widget-order .ibtn{width:34px;height:34px}.diary-week-summary{background:var(--rose);color:var(--night);border-radius:26px;padding:20px}.diary-week-summary .eyebrow,.diary-week-summary .summary-copy{color:#292127}
 </style>
 </head>
 <body>
@@ -455,6 +462,7 @@ function writeEntry(e) {
   store.set('e_' + e.id, JSON.stringify({ id: e.id, t: e.t, g: e.g, x: parts[0], n: e.n }));
 }
 function addEntry(g, x) {
+  RA.event("diary_save");
   const e = { id: String(Date.now()), t: Date.now(), g: g, x: x.slice(0, ENTRY_MAX) };
   S.entries.unshift(e);
   if (S.loadFailed) return saveOffline();
@@ -682,6 +690,8 @@ const dots = (n, cur, color) => `<div class="dots">${Array.from({ length: n }, (
 
 /* ---------- навигация ---------- */
 function nav(screen, arg) {
+  if (["breathe","sigh","ground","prac","write"].includes(screen)) RA.event("practice_start");
+  if(screen==="feel" && ["breathe","sigh","ground","prac"].includes(S.screen)) RA.event("practice_complete");
   if (S.screen !== screen) S.stack.push(S.screen);
   S.screen = screen; S.justSaved = false; S.sosOpen = false;
   if(screen==='progress') S.wk=0;
@@ -848,7 +858,13 @@ const badge = (kind, inner, sm) => { const b = BADGE[kind]; return `<span class=
 const moodBadge = (k, sm) => badge(MBADGE[k], (c) => ic(MICON[k], c, sm ? 20 : 24).replace('stroke-width="1.8"', 'stroke-width="2.2"'), sm);
 const pracBadge = (id, sm) => badge(PBADGE[id] || 'teal', (c) => SG(id, c).replace('stroke-width="1.8"', 'stroke-width="2.2"'), sm);
 const PENCIL = ic('<path d="M4 20h4L19 9l-4-4L4 16z"/><path d="M14 6l4 4"/>', null, 20);
+const HOME_EXTRAS = {note:['Дневник','Записать свои мысли','rose'],summary:['Конспект недели','Подготовиться к сессии','rose'],breath:['Подышать','Минута для себя','blue'],contacts:['Близкие','Связаться с поддержкой','olive'],favs:['Избранное','Любимые практики','mint']};
 function homeList() { return ['week','mood','rec'].filter(id=>id==='mood'||!S.prefs.v5Hidden?.includes(id)); }
+function homeExtras(){const raw=Array.isArray(S.prefs.v6Widgets)?S.prefs.v6Widgets:[];return [...new Set(raw)].filter(id=>Object.hasOwn(HOME_EXTRAS,id)||PRACTICES.some(p=>'p:'+p.id===id));}
+function homeMeta(id){const p=PRACTICES.find(p=>'p:'+p.id===id);if(p)return {title:p.title,sub:p.dur, tone:({rose:'rose',teal:'blue',olive:'olive',brown:'olive'})[PBADGE[p.id]]||'mint',icon:pracBadge(p.id,true),act:'practice',arg:p.id};const [title,sub,tone]=HOME_EXTRAS[id];const route={note:['tab','diary'],summary:['nav','summary'],breath:['nav','breathe'],contacts:['nav','contacts'],favs:['homeFavs','']}[id];return {title,sub,tone,icon:badge(tone==='blue'?'teal':tone==='olive'?'olive':tone==='rose'?'rose':'mint',c=>id==='contacts'?I.heart(c):id==='breath'?SG('calm',c):id==='favs'?I.heart(c):I.doc(c),true),act:route[0],arg:route[1]};}
+function homeTile(id,preview=false){const m=homeMeta(id);return `<${preview?'div':'button'} class="home-widget ${m.tone}" ${preview?'':`data-act="${m.act}" data-arg="${m.arg}"`}><span class="home-widget-top">${m.icon}${ARROW('#17151a')}</span><span class="col g4"><b>${m.title}</b><small>${m.sub}</small></span></${preview?'div':'button'}>`;}
+function homeChoice(id){const m=homeMeta(id),on=homeExtras().includes(id);return `<button class="home-choice ${on?'selected':''}" data-act="homeWidgetToggle" data-arg="${id}" aria-pressed="${on}">${m.icon}<span class="home-choice-text"><b>${m.title}</b><small>${m.sub}</small></span><span class="home-choice-mark">${on?'✓':'+'}</span></button>`;}
+function homeWidgets(){const ids=homeExtras();return `<section class="home-widget-section"><div class="row between"><h2>Под рукой</h2><button class="linkbtn" data-act="nav" data-arg="homeEdit">Настроить</button></div><div class="home-widget-grid">${ids.map(id=>homeTile(id)).join('')}<button class="home-widget home-widget-add" data-act="nav" data-arg="homeEdit"><span style="font-size:27px">＋</span><b>Добавить виджет</b><small>Практики и другое</small></button></div></section>`;}
 let orbitIndex=0, orbitSerial=0;
 function blob(i){const id='blob'+orbitSerial++, c=MOODS[i].c, paths=['M12 47C7 29 38 25 54 12C72 0 88 12 86 37C84 67 65 88 36 83C16 80 7 65 12 47Z','M12 57C11 37 35 6 50 7C70 8 89 40 90 61C91 83 66 84 49 79C29 85 10 79 12 57Z','M14 30C26 13 61 5 78 19C94 32 92 62 77 76C57 92 17 75 10 55C6 45 9 37 14 30Z','M11 45C15 22 51 9 72 13C96 18 98 52 81 72C64 92 30 88 17 70C10 63 8 54 11 45Z'];const faces=['<circle cx="39" cy="48" r="2"/><circle cx="58" cy="48" r="2"/><path d="M34 61q5-7 10 0t10 0t10 0"/>','<path d="M30 43q6 8 12 0M58 43q6 8 12 0M39 61q11-10 22 0"/>','<circle cx="39" cy="42" r="2"/><circle cx="60" cy="42" r="2"/><path d="M42 57h16"/>','<path d="M29 43q6-8 12 0M57 43q6-8 12 0M39 54q10 16 22 0"/>'];return `<svg viewBox="0 0 100 100" aria-hidden="true"><defs><radialGradient id="${id}" cx="28%" cy="18%" r="90%"><stop stop-color="#f8f6e8"/><stop offset=".38" stop-color="${c}"/><stop offset="1" stop-color="${['#a77b83','#466979','#65694e','#82af8b'][i]}"/></radialGradient></defs><path d="${paths[i]}" fill="url(#${id})"/><g stroke="#34413f" stroke-width="2.3" stroke-linecap="round" fill="none">${faces[i]}</g>${i===3?'<ellipse cx="50" cy="50" rx="49" ry="17" transform="rotate(-27 50 50)" stroke="#d1f8c5" fill="none" opacity=".7"/>':''}</svg>`;}
 function orbitUpdate(){const o=document.querySelector('.v5orbit');if(!o)return;const dist=Math.min(108,o.clientWidth*.32);o.querySelectorAll('.v5blob').forEach((el,i)=>{let d=(i-orbitIndex+4)%4;if(d===3)d=-1;el.style.transform=`translate(-50%,-50%) translate(${d===2?0:d*dist}px,${d===0?0:d===2?-64:17}px) scale(${d===0?1:d===2?.32:.48})`;el.style.opacity=d===0?1:d===2?.4:.8;el.style.zIndex=d===0?4:d===2?1:2;el.setAttribute('aria-pressed',String(d===0));});document.querySelector('.v5emotion').textContent=MOODS[orbitIndex].label;document.querySelector('.v5emotion').style.color=MOODS[orbitIndex].c;document.querySelector('.v5hint').textContent=MOODS[orbitIndex].hint;document.querySelectorAll('.v5dots button').forEach((e,i)=>e.classList.toggle('on',i===orbitIndex));}
@@ -897,12 +913,13 @@ function vHome() {
   const nm = S.name.charAt(0).toUpperCase() + S.name.slice(1);
   return `<div class="col g28">
     <div class="hello"><span class="col g6"><span class="s15 muted">${greet},</span><h1>${esc(nm)}</h1></span>
-      <button class="editbtn" data-act="nav" data-arg="homeEdit" aria-label="Настроить главную">${PENCIL}</button></div>
+      <button class="home-edit-btn" data-act="nav" data-arg="homeEdit" aria-label="Настроить главную">${PENCIL} Редактировать</button></div>
     ${homeList().map((id) => W[id]()).join('')}
+    ${homeWidgets()}
 
   </div>`;
 }
-function vHomeEdit(){return `<div class="col g20"><h1>Настроить главную</h1><p class="muted">Чек-ин всегда остаётся на главной.</p>${['week','rec'].map(id=>`<button class="listrow" data-act="v5Toggle" data-arg="${id}">${WIDGETS[id][0]}<span class="toggle ${homeList().includes(id)?'on':''}"></span></button>`).join('')}<button class="btn btn-gold" data-act="home">Готово</button></div>`;}
+function vHomeEdit(){const ids=homeExtras();return `<div class="col g20"><div class="col g6"><h1>Твоя главная</h1><p class="muted lh">Собери своё пространство: добавь то, к чему хочется возвращаться каждый день. Чек-ин всегда остаётся на главной.</p></div><section class="home-edit-preview col g12"><div class="row between"><h2>Мои виджеты</h2><small class="muted">${ids.length} выбрано</small></div>${ids.length?`<div class="home-widget-grid">${ids.map(id=>homeTile(id,true)).join('')}</div>${ids.map((id,i)=>`<div class="home-widget-order"><b>${homeMeta(id).title}</b><button class="ibtn" data-act="homeWidgetMove" data-arg="${i}:-1" aria-label="Переместить выше" ${i===0?'disabled':''}>↑</button><button class="ibtn" data-act="homeWidgetMove" data-arg="${i}:1" aria-label="Переместить ниже" ${i===ids.length-1?'disabled':''}>↓</button><button class="ibtn" data-act="homeWidgetToggle" data-arg="${id}" aria-label="Убрать виджет">×</button></div>`).join('')}`:'<p class="muted lh">Пока здесь свободно. Выбери первый виджет ниже — он сразу появится в этом блоке.</p>'}</section><h2>Основные блоки</h2>${['week','rec'].map(id=>`<button class="home-choice ${homeList().includes(id)?'selected':''}" data-act="v5Toggle" data-arg="${id}" aria-pressed="${homeList().includes(id)}"><span class="home-choice-text"><b>${WIDGETS[id][0]}</b><small>${WIDGETS[id][1]}</small></span><span class="home-choice-mark">${homeList().includes(id)?'✓':'+'}</span></button>`).join('')}<h2>Для себя</h2><div class="col g8">${Object.keys(HOME_EXTRAS).map(homeChoice).join('')}</div><h2>Выбрать практику</h2><p class="muted s13">Можно добавить несколько. Каждая откроется прямо с главной.</p><div class="col g8">${PRACTICES.map(p=>homeChoice('p:'+p.id)).join('')}</div><button class="btn btn-gold" data-act="home">Готово</button></div>`;}
 
 function vSos() {
   const cs = S.prefs.contacts;
@@ -1040,9 +1057,9 @@ function vDiary() {
   const sm = buildSummary();
   return `<div class="col g24">
     <h1 class="px4">Дневник</h1>
-    <div class="col g10" style="border-radius:26px;background:var(--p-brown);color:#F0DFC0;padding:20px">
-      <div class="row between" style="align-items:flex-start;gap:12px"><span class="col g4"><span class="eyebrow" style="color:var(--p-mint)">К сессии</span><span style="font-size:19px;font-weight:700">Конспект недели</span></span>${I.doc('#F0DFC0')}</div>
-      <span class="s13 lh" style="color:#D9C8A8">${sm ? 'Собран из отметок и записей за 7 дней.' : 'Соберётся сам из отметок и записей за 7 дней.'} Психолог ничего не увидит, пока ты сам не поделишься.</span>
+    <div class="col g10 diary-week-summary">
+      <div class="row between" style="align-items:flex-start;gap:12px"><span class="col g4"><span class="eyebrow">К сессии</span><span style="font-size:19px;font-weight:700">Конспект недели</span></span>${I.doc('#17151a')}</div>
+      <span class="s13 lh summary-copy">${sm ? 'Собран из отметок и записей за 7 дней.' : 'Соберётся сам из отметок и записей за 7 дней.'} Психолог ничего не увидит, пока ты сам не поделишься.</span>
       ${sm ? `<button class="btn" data-act="nav" data-arg="summary" style="align-self:flex-start;width:auto;min-height:44px;background:var(--p-mint);color:#0F2A22;font-size:14px;font-weight:600">Открыть и скопировать</button>` : ''}
     </div>
     <div class="seg"><button class="${S.diaryMode === 'free' ? 'on' : ''}" data-act="diaryMode" data-arg="free">Своими словами</button><button class="${S.diaryMode === 'q' ? 'on' : ''}" data-act="diaryMode" data-arg="q">По вопросам</button></div>
@@ -1218,7 +1235,7 @@ function vFeel() {
     <button class="btn btn-ghost" data-act="home">На главную</button></div>`;
 }
 function vMe(){return `<div class="col g20"><div class="row g12">${LOTUS(48)}<div class="col g4"><h1>${esc(S.name)}</h1><span class="muted">Моё пространство</span></div></div><span class="meta">ПЕРСОНАЛИЗАЦИЯ</span>${[['homeEdit','Настроить главную'],['reminders','Напоминания'],['contacts','Близкие люди']].map(([id,t])=>`<button class="listrow" data-act="nav" data-arg="${id}">${t}${I.chevR()}</button>`).join('')}<span class="meta">ПРИВАТНОСТЬ</span><button class="listrow" data-act="nav" data-arg="privacy">Данные и конфиденциальность${I.chevR()}</button><span class="meta">О ПРИЛОЖЕНИИ</span><button class="listrow" data-act="rules">Правила использования${I.chevR()}</button><p class="s12 muted">«Рядом» не заменяет психолога или врача.</p></div>`;}
-function vPrivacy(){return `<div class="col g20"><h1>Данные и конфиденциальность</h1><p class="lh muted">Записи и настройки сохраняются в Telegram CloudStorage, а при недоступности — на устройстве. У приложения нет собственного сервера хранения записей.</p><button class="btn btn-out" data-act="rules">Подробнее</button><button class="btn btn-ghost" data-act="wipe">Удалить все данные</button></div>`;}
+function vPrivacy(){return `<div class="col g8"><h2>Статистика использования</h2><p class="muted">По желанию: случайный идентификатор браузера, сессии, общие события и канал перехода. Без содержимого записей, эмоций, Telegram ID и сведений об устройстве. Отключение прекращает отправку и удаляет локальный идентификатор, но не удаляет ранее отправленные события.</p><button class="btn btn-ghost" data-act="analyticsToggle">${RA.enabled()?"Отключить статистику":"Разрешить статистику"}</button></div><div class="col g20"><h1>Данные и конфиденциальность</h1><p class="lh muted">Записи и настройки сохраняются в Telegram CloudStorage, а при недоступности — на устройстве. У приложения нет собственного сервера хранения записей.</p><button class="btn btn-out" data-act="rules">Подробнее</button><button class="btn btn-ghost" data-act="wipe">Удалить все данные</button></div>`;}
 
 function vGad() {
   const g = S.g, prev = gadList();
@@ -1319,8 +1336,33 @@ function fallbackCopy(text, cb) { const ta = document.createElement('textarea');
 function confirmBox(text, fn) { if (tg && tgAtLeast('6.2')) tg.showConfirm(text, (ok) => { if (ok) fn(); }); else if (window.confirm(text)) fn(); }
 
 /* ---------- действия ---------- */
+
+const RA = (()=>{
+ const key='ryadom_analytics_choice', idkey='ryadom_analytics_random';
+ let enabled=false, visitor='', session='', started=false, last=0;
+ const sources=['direct','telegram','instagram','instagram_stories','instagram_reels','telegram_channel','university','referral','qr','vk','other'];
+ const campaigns=['launch','test','organic','partner','other'];
+ const param=new URLSearchParams(location.search);
+ const tag=String(window.Telegram?.WebApp?.initDataUnsafe?.start_param||param.get('tgWebAppStartParam')||'').split('--');
+ const source=sources.includes(tag[0])?tag[0]:(window.Telegram?.WebApp?.initData?'telegram':'direct');
+ const campaign=campaigns.includes(tag[1])?tag[1]:'organic';
+ function send(event_name){if(!enabled||!session)return;fetch('https://silent-night-d0ab.alyona-ahapkina.workers.dev/event',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({visitor_id:visitor,session_id:session,event_name,source,campaign}),keepalive:true,credentials:'omit',referrerPolicy:'no-referrer'}).catch(()=>{});}
+ function start(){if(!enabled||document.hidden)return;const now=Date.now();if(!session||now-last>1800000){session=crypto.randomUUID();send(started?'app_return':'app_open');started=true;}last=now;}
+ function event(name){if(!enabled)return;start();send(name);}
+ function set(value){try{localStorage.setItem(key,value?'yes':'no');if(!value){enabled=false;session='';visitor='';localStorage.removeItem(idkey);return;}visitor=localStorage.getItem(idkey)||crypto.randomUUID();localStorage.setItem(idkey,visitor);enabled=true;start();}catch{enabled=false;}}
+ try{if(localStorage.getItem(key)==='yes')set(true);}catch{}
+ document.addEventListener('visibilitychange',()=>{if(document.hidden){send('session_end');}else start();});
+ setInterval(()=>{if(enabled&&!document.hidden){start();send('session_ping');}},30000);
+ window.addEventListener('error',()=>event('app_error'));
+ return {event,set,enabled:()=>enabled};
+})();
+
 const ACT = {
+  analyticsToggle:()=>{RA.set(!RA.enabled());render();},
   orbitMove:n=>orbitRotate(+n), orbitSelect:i=>{orbitIndex=+i;orbitUpdate();}, orbitPick:i=>{if(Date.now()<swipeUntil)return;if(+i===orbitIndex)nav('checkin',+i);else{orbitIndex=+i;orbitUpdate();}},
+  homeWidgetToggle:id=>{if(!Object.hasOwn(HOME_EXTRAS,id)&&!PRACTICES.some(p=>'p:'+p.id===id))return;const ids=homeExtras();S.prefs.v6Widgets=ids.includes(id)?ids.filter(x=>x!==id):ids.concat(id);savePrefs();haptic('select');render();},
+  homeWidgetMove:arg=>{const [i,d]=arg.split(':').map(Number),ids=homeExtras(),j=i+d;if(i<0||i>=ids.length||j<0||j>=ids.length)return;[ids[i],ids[j]]=[ids[j],ids[i]];S.prefs.v6Widgets=ids;savePrefs();haptic('select');render();},
+  homeFavs:()=>{S.pFilter='fav';tab('practices');},
   v5Toggle:id=>{const h=S.prefs.v5Hidden||[];S.prefs.v5Hidden=h.includes(id)?h.filter(x=>x!==id):h.concat(id);savePrefs();render();},
   addTime:()=>{const t=document.getElementById('newTime').value;const r=S.prefs.remindTimes;if(!validTime(t)||r.includes(t))return;if(r.length>=3)return toast('Можно выбрать до трёх напоминаний');r.push(t);r.sort();savePrefs();render();},
   repeatTime:r=>{S.prefs.remindRepeat=r;savePrefs();render();},
@@ -1336,11 +1378,11 @@ const ACT = {
   brMin: (n) => { S.prefs.brMin = +n; savePrefs(); haptic('select'); render(); },
   brVib: () => { S.prefs.brVib = S.prefs.brVib === false; savePrefs(); haptic('select'); render(); },
   brStart: () => { const b = S.br; b.on = true; b.t0 = Date.now(); b.end = b.t0 + (S.prefs.brMin || 1) * 60000; b.last = ''; clearInterval(b.timer); b.timer = setInterval(brTick, 100); S.lastPractice = 'breathe'; haptic('medium'); render(); },
-  brStop: () => { brStop(); S.screen = 'feel'; S.feel = null; render(true); },
+  brStop: () => { brStop(); RA.event('practice_complete'); S.screen = 'feel'; S.feel = null; render(true); },
   skipSplash: () => { S.splashDone = true; leaveSplash(); },
   onbMood: (i) => { S.onbMood = +i; haptic('select'); S.history.unshift({ t: Date.now(), q: +i, i: 3, w: null }); saveHistory(); S.onb = (+i === 0 || +i === 1) ? 'relief' : 1; S.onbFrom = S.onb === 'relief' ? 'relief' : ''; S.lastPractice = S.onb === 'relief' ? 'sigh' : ''; render(true); },
   onbNext: () => { S.onb = S.onb === 'relief' ? 1 : S.onb + 1; haptic('select'); render(true); },
-  onbDone: () => { S.prefs.onboarded = true; LS.set('seen', '1'); savePrefs(); S.screen = 'home'; S.stack = []; haptic('ok'); render(true); },
+  onbDone: () => { RA.event("onboarding_complete"); S.prefs.onboarded = true; LS.set('seen', '1'); savePrefs(); S.screen = 'home'; S.stack = []; haptic('ok'); render(true); },
   plan: (p) => { S.prefs.plan = p; savePrefs(); haptic('select'); render(); },
   addHome: () => { haptic('medium'); if (S.screen === 'splash') { S.splashDone = true; leaveSplash(); } try { tg.addToHomeScreen(); } catch (e) { toast('Не получилось — можно закрепить чат с ботом'); } },
   addContact: () => {
@@ -1364,7 +1406,7 @@ const ACT = {
     const c = S.ci, skip = el && el.classList.contains('btn-ghost'); c.done = true; c.step = null;
     const h = { t: Date.now(), q: c.q, i: c.i, w: c.w };
     if (!skip) { if (c.tr) h.tr = c.tr; if (c.b) h.b = c.b; if (c.hp) h.hp = c.hp; }
-    S.history.unshift(h); saveHistory(); haptic('ok'); render(true);
+    S.history.unshift(h); RA.event("checkin_complete"); saveHistory(); haptic('ok'); render(true);
   },
   diaryMode: (m) => { S.diaryMode = m; S.justSaved = false; render(); },
   saveFree: () => { if (!S.draft.trim()) return; addEntry('free', S.draft.trim()); S.draft = ''; S.justSaved = true; haptic('ok'); render(); },
@@ -1385,12 +1427,12 @@ const ACT = {
   gNext: () => { if (S.gStep >= 4) nav('feel'); else { S.gStep++; haptic('select'); render(); } },
   pNext: () => { const pr = PRAC[S.pid]; if (S.pStep >= pr.steps.length - 1) nav('feel'); else { S.pStep++; haptic('select'); render(); } },
   wTime: (t) => { S.wTime = t; haptic('select'); render(); },
-  wSave: () => { if (!S.wDraft.trim()) return; const day = sameDay(worryDate(),new Date()) ? 'сегодня' : 'завтра'; addEntry(S.wKind, S.wKind === 'worry' ? 'Вернусь к этому ' + day + ' в ' + S.wTime + ':\n' + S.wDraft.trim() : S.wDraft.trim()); S.wDate=worryDate().getTime(); S.wDone = true; haptic('ok'); render(true); },
+  wSave: () => { if (!S.wDraft.trim()) return; const day = sameDay(worryDate(),new Date()) ? 'сегодня' : 'завтра'; addEntry(S.wKind, S.wKind === 'worry' ? 'Вернусь к этому ' + day + ' в ' + S.wTime + ':\n' + S.wDraft.trim() : S.wDraft.trim()); S.wDate=worryDate().getTime(); S.wDone = true; RA.event("practice_complete"); haptic('ok'); render(true); },
   feel: (v) => { S.feel = v; if (S.lastPractice) { S.feels.unshift({ t: Date.now(), p: S.lastPractice, v: v }); saveFeels(); } render(true); },
   remindTime: (t) => { const r = S.prefs.remindTimes; S.prefs.remindTimes = r.indexOf(t) >= 0 ? r.filter((x) => x !== t) : r.concat([t]); savePrefs(); haptic('select'); render(); },
   calendar: (kind) => {
     if (kind === 'checkin' && !S.prefs.remindTimes.length) { toast('Сначала выбери время — хотя бы одно'); return; }
-    const u = new URL('remind.html', location.href); u.searchParams.set('k', kind); u.searchParams.set('t', kind === 'worry' ? S.wTime : S.prefs.remindTimes.join(',')); u.searchParams.set('r',kind==='worry'?'once':S.prefs.remindRepeat||'daily'); if(kind==='worry'){const d=S.wDate?new Date(S.wDate):worryDate();u.searchParams.set('date',d.getFullYear()+'-'+pad(d.getMonth()+1)+'-'+pad(d.getDate()));}
+    RA.event('reminder_open'); const u = new URL('remind.html', location.href); u.searchParams.set('k', kind); u.searchParams.set('t', kind === 'worry' ? S.wTime : S.prefs.remindTimes.join(',')); u.searchParams.set('r',kind==='worry'?'once':S.prefs.remindRepeat||'daily'); if(kind==='worry'){const d=S.wDate?new Date(S.wDate):worryDate();u.searchParams.set('date',d.getFullYear()+'-'+pad(d.getMonth()+1)+'-'+pad(d.getDate()));}
     if (inTG) { try { tg.openLink(u.href); return; } catch (e) {} } window.open(u.href, '_blank');
   },
   wipe: () => S.loadFailed ? toast('Сначала дождёмся, пока подтянутся прошлые записи, — иначе удалится не всё') : confirmBox('Удалить все записи, отметки и близких? Это нельзя отменить.', () => {
